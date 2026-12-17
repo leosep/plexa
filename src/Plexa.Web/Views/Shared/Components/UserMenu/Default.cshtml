@@ -1,4 +1,7 @@
 @model Plexa.Web.ViewComponents.UserMenuModel
+@{
+    var culture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+}
 <div class="relative" x-data="{ open: false }" @@keydown.escape="open = false">
     <button type="button" @@click="open = !open" class="flex items-center gap-2 rounded-xl px-1.5 py-1 hover:bg-ink-100" :aria-expanded="open" aria-label="@L["Nav.Account"]">
         @await Component.InvokeAsync("Avatar", new { name = Model.FullName, path = Model.AvatarPath, size = 32 })
@@ -26,6 +29,15 @@
             <a href="/admin/members" class="plx-nav-item">@L["Nav.Admin"]</a>
         }
         <hr class="my-1 border-ink-100" />
+        <div class="flex items-center justify-between px-3 py-1.5 text-sm font-medium text-ink-600">
+            <span>@L["Settings.Language"]</span>
+            <form method="post" action="/culture" class="flex items-center rounded-xl bg-ink-100 p-0.5">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                <button type="submit" name="culture" value="en" class="rounded-lg px-3 py-1.5 text-xs font-medium @(culture == "en" ? "bg-white shadow-sm" : "text-ink-600")" aria-pressed="@(culture == "en" ? "true" : "false")">EN</button>
+                <button type="submit" name="culture" value="es" class="rounded-lg px-3 py-1.5 text-xs font-medium @(culture == "es" ? "bg-white shadow-sm" : "text-ink-600")" aria-pressed="@(culture == "es" ? "true" : "false")">ES</button>
+            </form>
+        </div>
         <form method="post" action="/logout">
             @Html.AntiForgeryToken()
             <button type="submit" class="plx-nav-item w-full text-left">@L["Nav.SignOut"]</button>

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MimeKit;
 using MailKit.Net.Smtp;
@@ -32,9 +33,22 @@ public sealed class LocalFileStorage : IFileStorage
         return key.Replace('\\', '/');
     }
 
+    /// <summary>Resuelve la clave dentro de la raíz; cualquier intento de salir de ella se rechaza.</summary>
+    private string ResolvePath(string storageKey)
+    {
+        var root = Path.GetFullPath(_root);
+        var path = Path.GetFullPath(Path.Combine(root, storageKey.Replace('/', Path.DirectorySeparatorChar)));
+        if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Invalid storage key.");
+        }
+
+        return path;
+    }
+
     public Task<Stream?> OpenReadAsync(string storageKey, CancellationToken cancellationToken = default)
     {
-        var path = Path.Combine(_root, storageKey.Replace('/', Path.DirectorySeparatorChar));
+        var path = ResolvePath(storageKey);
         if (!File.Exists(path))
         {
             return Task.FromResult<Stream?>(null);
@@ -45,7 +59,7 @@ public sealed class LocalFileStorage : IFileStorage
 
     public Task DeleteAsync(string storageKey, CancellationToken cancellationToken = default)
     {
-        var path = Path.Combine(_root, storageKey.Replace('/', Path.DirectorySeparatorChar));
+        var path = ResolvePath(storageKey);
         if (File.Exists(path))
         {
             File.Delete(path);
@@ -89,27 +103,29 @@ public sealed class SmtpMailer : IMailer
     private readonly IConfiguration _configuration;
     private readonly PlexaDbContext _db;
     private readonly ISecretProtector _protector;
+    private readonly IHostEnvironment _environment;
     private readonly ILogger<SmtpMailer> _logger;
 
-    public SmtpMailer(IConfiguration configuration, PlexaDbContext db, ISecretProtector protector, ILogger<SmtpMailer> logger)
+    public SmtpMailer(IConfiguration configuration, PlexaDbContext db, ISecretProtector protector, IHostEnvironment environment, ILogger<SmtpMailer> logger)
     {
+        _environment = environment;
         _configuration = configuration;
         _db = db;
         _protector = protector;
         _logger = logger;
     }
 
-    public Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default) =>
+    public Task<bool> SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default) =>
         SendCoreAsync(to, subject, htmlBody, null, cancellationToken);
 
-    public async Task SendFromUserMailboxAsync(Guid userId, string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
+    public async Task<bool> SendFromUserMailboxAsync(Guid userId, string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
     {
         var mailbox = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
             .FirstOrDefaultAsync(_db.UserMailboxes, m => m.UserId == userId, cancellationToken);
-        await SendCoreAsync(to, subject, htmlBody, mailbox, cancellationToken);
+        return await SendCoreAsync(to, subject, htmlBody, mailbox, cancellationToken);
     }
 
-    private async Task SendCoreAsync(string to, string subject, string htmlBody, Domain.Entities.UserMailbox? mailbox, CancellationToken ct)
+    private async Task<bool> SendCoreAsync(string to, string subject, string htmlBody, Domain.Entities.UserMailbox? mailbox, CancellationToken ct)
     {
         var host = mailbox?.SmtpHost ?? _configuration["Smtp:Host"];
         var port = mailbox?.SmtpPort ?? _configuration.GetValue("Smtp:Port", 587);
@@ -118,8 +134,17 @@ public sealed class SmtpMailer : IMailer
 
         if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(password))
         {
-            _logger.LogInformation("[MAIL:console] To={To} From={From} Subject={Subject}\n{Body}", to, from, subject, htmlBody);
-            return;
+            if (_environment.IsDevelopment())
+            {
+                _logger.LogInformation("[MAIL:console] To={To} From={From} Subject={Subject}\n{Body}", to, from, subject, htmlBody);
+            }
+            else
+            {
+                // El cuerpo lleva enlaces de un solo uso (invitación, contraseña): nunca se escribe en los logs.
+                _logger.LogWarning("Mail not sent: SMTP is not configured (Smtp__Host / Smtp__Password). Subject={Subject}", subject);
+            }
+
+            return false;
         }
 
         var message = new MimeMessage();
@@ -128,10 +153,24 @@ public sealed class SmtpMailer : IMailer
         message.Subject = subject;
         message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
 
-        using var client = new SmtpClient();
-        await client.ConnectAsync(host, port, mailbox?.UseStartTls == false ? SecureSocketOptions.None : SecureSocketOptions.StartTlsWhenAvailable, ct);
-        await client.AuthenticateAsync(from, password, ct);
-        await client.SendAsync(message, ct);
-        await client.DisconnectAsync(true, ct);
+        var user = mailbox is null ? _configuration["Smtp:User"] : null;
+        var security = port == 465
+            ? SecureSocketOptions.SslOnConnect
+            : mailbox?.UseStartTls == false ? SecureSocketOptions.None : SecureSocketOptions.StartTls;
+
+        try
+        {
+            using var client = new SmtpClient { Timeout = 15_000 };
+            await client.ConnectAsync(host, port, security, ct);
+            await client.AuthenticateAsync(string.IsNullOrWhiteSpace(user) ? from : user, password, ct);
+            await client.SendAsync(message, ct);
+            await client.DisconnectAsync(true, ct);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Mail could not be sent through {Host}:{Port}. Subject={Subject}", host, port, subject);
+            return false;
+        }
     }
 }

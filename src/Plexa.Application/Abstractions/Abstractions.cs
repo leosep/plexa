@@ -25,8 +25,9 @@ public interface IUserContext
 
 public interface IMailer
 {
-    Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default);
-    Task SendFromUserMailboxAsync(Guid userId, string to, string subject, string htmlBody, CancellationToken cancellationToken = default);
+    /// <summary>Devuelve <c>false</c> si el mensaje no llegó a salir (sin SMTP configurado o fallo del servidor).</summary>
+    Task<bool> SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default);
+    Task<bool> SendFromUserMailboxAsync(Guid userId, string to, string subject, string htmlBody, CancellationToken cancellationToken = default);
 }
 
 public interface IFileStorage

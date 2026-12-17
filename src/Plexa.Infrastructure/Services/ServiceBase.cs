@@ -49,6 +49,30 @@ public abstract class ServiceBase
         return query.Where(p => p.LeadUserId == userId || p.Collaborators.Any(c => c.UserId == userId));
     }
 
+    /// <summary>
+    /// Tareas que el usuario puede ver o modificar: las de sus proyectos visibles y las sueltas (regla 12).
+    /// Toda lectura o escritura de una tarea por id debe partir de aquí.
+    /// </summary>
+    protected IQueryable<WorkTask> VisibleTasks()
+    {
+        var query = Db.Tasks.Where(t => t.WorkspaceId == WorkspaceId);
+        if (User.IsAdmin)
+        {
+            return query;
+        }
+
+        // Por navegación y no con VisibleProjects(): su AsNoTracking se contagiaría a toda la consulta
+        // y los cambios posteriores no se guardarían.
+        var userId = User.UserId;
+        return query.Where(t => t.ProjectId == null ||
+            t.Project!.LeadUserId == userId ||
+            t.Project.Collaborators.Any(c => c.UserId == userId));
+    }
+
+    /// <summary>Segundos registrados, incluida la sesión que siga en marcha.</summary>
+    protected double LoggedSeconds(IEnumerable<TimeEntry> entries) =>
+        entries.Sum(e => e.EndedAt is null ? Math.Max(0, (Clock.UtcNow - e.StartedAt).TotalSeconds) : e.Seconds);
+
     protected async Task<Dictionary<Guid, ApplicationUser>> LoadUsersAsync(CancellationToken ct)
     {
         return await Db.Users.AsNoTracking()

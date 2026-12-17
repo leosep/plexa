@@ -76,7 +76,7 @@ public sealed class PlaywrightSmokeTests : IAsyncLifetime
 
         var columns = page.Locator("#board-results > section");
         Assert.Equal(4, await columns.CountAsync());
-        Assert.Contains("14 tasks", await page.Locator("header p").First.InnerTextAsync());
+        Assert.Contains("14 tasks", await page.Locator("#board-subtitle").InnerTextAsync());
 
         await page.CloseAsync();
     }
@@ -123,7 +123,8 @@ public sealed class PlaywrightSmokeTests : IAsyncLifetime
     {
         await page.GotoAsync("/login");
         await page.GetByLabel("Email").FillAsync(DemoEmail);
-        await page.GetByLabel("Password").FillAsync(DemoPassword);
+        await page.GetByLabel("Password", new() { Exact = true }).FillAsync(DemoPassword);
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Sign in" }).ClickAsync();
+        await page.WaitForURLAsync("**/dashboard");
     }
 }

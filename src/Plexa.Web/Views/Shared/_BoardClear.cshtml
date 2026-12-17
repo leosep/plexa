@@ -1,0 +1,8 @@
+@model BoardPageViewModel
+@{
+    var filters = Model.Board.Filters;
+}
+@if (!string.IsNullOrWhiteSpace(filters.Query) || filters.ProjectId.HasValue || filters.LooseOnly || filters.AssigneeId.HasValue)
+{
+    <a href="/board" class="plx-btn-ghost text-xs">@L["Projects.ClearFilters"]</a>
+}

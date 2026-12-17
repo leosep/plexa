@@ -26,9 +26,13 @@ public sealed class BoardController : Controller
     }
 
     [HttpGet("/board")]
-    public async Task<IActionResult> Index(Guid? project, bool loose = false, Guid? assignee = null, string? q = null, Guid? task = null, CancellationToken ct = default)
+    public async Task<IActionResult> Index(string? project = null, bool loose = false, Guid? assignee = null, string? q = null, Guid? task = null, CancellationToken ct = default)
     {
-        var board = await _tasks.GetBoardAsync(new BoardQuery(project, loose, assignee, q, task), ct);
+        // El filtro envía el id del proyecto o "loose" para las tareas sin proyecto.
+        var projectId = Guid.TryParse(project, out var parsed) ? parsed : (Guid?)null;
+        loose |= string.Equals(project, "loose", StringComparison.OrdinalIgnoreCase);
+
+        var board = await _tasks.GetBoardAsync(new BoardQuery(projectId, loose, assignee, q, task), ct);
         TaskDetailDto? detail = null;
         if (task.HasValue)
         {
@@ -64,7 +68,6 @@ public sealed class BoardController : Controller
             return NotFound();
         }
 
-        ViewData["CanApprove"] = _user.IsAdmin;
         return PartialView("_TaskDetailModal", detail);
     }
 
@@ -79,7 +82,6 @@ public sealed class BoardController : Controller
 
         if (Request.IsHtmx())
         {
-            ViewData["CanApprove"] = _user.IsAdmin;
             return PartialView("_TaskDetailModal", detail);
         }
 
@@ -185,13 +187,18 @@ public sealed class BoardController : Controller
 
     [HttpPost("/board/move")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Move(Guid id, WorkTaskStatus status, string? source, CancellationToken ct)
+    public async Task<IActionResult> Move(Guid id, WorkTaskStatus status, string? source, Guid? detailId, CancellationToken ct)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest();
+        }
+
         var result = await _tasks.MoveAsync(id, status, _user.UserId, ct);
         if (!result.Success)
         {
-            Response.Toast("error", result.Error ?? _t["The task cannot move yet."]);
             Response.Headers["HX-Trigger"] = "{\"task:changed\":true}";
+            Response.Toast("error", result.Error ?? _t["The task cannot move yet."]);
             return StatusCode(StatusCodes.Status409Conflict);
         }
 
@@ -199,8 +206,8 @@ public sealed class BoardController : Controller
         Response.Toast("success", result.Toast ?? _t["Task moved"]);
         if (source == "detail")
         {
-            var detail = await _tasks.GetDetailAsync(id, ct);
-            ViewData["CanApprove"] = _user.IsAdmin;
+            // Al mover una subtarea se vuelve a mostrar la tarea que estaba abierta, no la subtarea.
+            var detail = await _tasks.GetDetailAsync(detailId ?? id, ct);
             return detail is null ? NoContent() : PartialView("_TaskDetailModal", detail);
         }
 
@@ -221,7 +228,6 @@ public sealed class BoardController : Controller
         Response.Headers["HX-Trigger"] = "{\"task:changed\":true}";
         Response.Toast("success", _t["Task approved"]);
         var detail = await _tasks.GetDetailAsync(id, ct);
-        ViewData["CanApprove"] = _user.IsAdmin;
         return detail is null ? NoContent() : PartialView("_TaskDetailModal", detail);
     }
 

@@ -25,7 +25,7 @@ public class WebAppTests : IClassFixture<PlexaWebFactory>
         var response = await client.GetAsync("/dashboard");
 
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
-        response.Headers.Location!.OriginalString.Should().ContainEquivalentOf("/Account/Login");
+        response.Headers.Location!.OriginalString.Should().Contain("/login?");
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class WebAppTests : IClassFixture<PlexaWebFactory>
     }
 
     [Fact]
-    public async Task Settings_SuccessMessage_IsLocalized_InSpanish()
+    public async Task Settings_Message_IsLocalized_InSpanish()
     {
         if (!_factory.Enabled) return;
 
@@ -144,18 +144,13 @@ public class WebAppTests : IClassFixture<PlexaWebFactory>
             .Match(spanishHtml, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")
             .Groups[1].Value;
 
-        var save = await client.PostAsync("/settings/preferences", new FormUrlEncodedContent(
-            new Dictionary<string, string>
-            {
-                ["showInsights"] = "true",
-                ["hideUpgrade"] = "false",
-                ["locale"] = "es",
-                ["__RequestVerificationToken"] = spanishToken
-            }));
+        // Sin archivo: el controlador responde con un aviso que debe salir traducido.
+        var save = await client.PostAsync("/settings/profile/avatar", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["__RequestVerificationToken"] = spanishToken }));
 
-        save.StatusCode.Should().Be(HttpStatusCode.OK, "tras guardar preferencias se vuelve a la página de ajustes");
+        save.StatusCode.Should().Be(HttpStatusCode.OK, "tras el envío se vuelve a la página de ajustes");
         var savedHtml = await save.Content.ReadAsStringAsync();
-        savedHtml.Should().Contain("Preferencias guardadas.",
+        savedHtml.Should().Contain("Elige primero una imagen.",
             "los toasts de los controladores también deben pasar por el localizador");
     }
 

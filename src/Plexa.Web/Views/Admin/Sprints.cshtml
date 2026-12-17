@@ -17,7 +17,7 @@
     }
     @if (TempData["Error"] is string error)
     {
-        <div class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-500" role="alert">@L.Message(error)</div>
+        <div class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-700" role="alert">@L.Message(error)</div>
     }
 
     <div class="grid gap-4 xl:grid-cols-[1fr_22rem]">
@@ -58,9 +58,9 @@
                                     <td class="text-right">
                                         @if (sprint.IsActive)
                                         {
-                                            <form method="post" action="/admin/sprints/@sprint.Id/close" class="inline">
+                                            <form method="post" action="/admin/sprints/@sprint.Id/close" class="inline" data-confirm="@L["Admin.CloseSprintConfirm"] (@sprint.Name)" data-confirm-label="@L["Admin.CloseSprint"]">
                                                 @Html.AntiForgeryToken()
-                                                <button type="submit" class="plx-btn-ghost px-2 py-1 text-xs" onclick="return confirm('@L["Admin.CloseSprintConfirm"]')">@L["Admin.CloseSprint"]</button>
+                                                <button type="submit" class="plx-btn-ghost px-2 py-1 text-xs">@L["Admin.CloseSprint"]</button>
                                             </form>
                                         }
                                     </td>

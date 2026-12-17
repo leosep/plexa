@@ -27,8 +27,8 @@
                 };
                 var chipTone = member.Signal switch
                 {
-                    CapacitySignal.Overloaded => "bg-danger-100 text-danger-500",
-                    CapacitySignal.AtRisk => "bg-accent-100 text-accent-500",
+                    CapacitySignal.Overloaded => "bg-danger-100 text-danger-700",
+                    CapacitySignal.AtRisk => "bg-accent-100 text-accent-700",
                     _ => "bg-brand-50 text-brand-700"
                 };
                 <article class="plx-card p-5">
@@ -46,7 +46,7 @@
                             <dt class="text-[11px] uppercase tracking-wide text-ink-400">@L["Team.Active"]</dt>
                         </div>
                         <div>
-                            <dd class="text-2xl font-semibold tabular-nums @(member.OverdueTasks > 0 ? "text-danger-500" : "")">@member.OverdueTasks</dd>
+                            <dd class="text-2xl font-semibold tabular-nums @(member.OverdueTasks > 0 ? "text-danger-700" : "")">@member.OverdueTasks</dd>
                             <dt class="text-[11px] uppercase tracking-wide text-ink-400">@L["Team.Overdue"]</dt>
                         </div>
                         <div>

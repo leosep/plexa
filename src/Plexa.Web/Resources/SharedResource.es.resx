@@ -279,9 +279,6 @@
   <data name="Nav.SprintPoints" xml:space="preserve"><value>{0} / {1} pts</value></data>
   <data name="Nav.SprintHint" xml:space="preserve"><value>Crea uno en Administración → Sprints.</value></data>
   <data name="Nav.Team" xml:space="preserve"><value>Equipo</value></data>
-  <data name="Nav.UpgradeBody" xml:space="preserve"><value>Desbloquea informes avanzados, planificación de capacidad y más.</value></data>
-  <data name="Nav.UpgradeCta" xml:space="preserve"><value>Ver planes</value></data>
-  <data name="Nav.UpgradeTitle" xml:space="preserve"><value>Pasar a Pro</value></data>
   <data name="Nav.Workspace" xml:space="preserve"><value>Espacio de trabajo</value></data>
   <data name="Notifications.CaughtUp" xml:space="preserve"><value>Estás al día: no hay notificaciones nuevas.</value></data>
   <data name="Notifications.EmptyBody" xml:space="preserve"><value>Las novedades de tareas y las menciones aparecerán aquí.</value></data>
@@ -404,8 +401,6 @@
   <data name="Settings.AskAdmin" xml:space="preserve"><value>Pide a un administrador del espacio que cambie tu nombre, puesto o capacidad.</value></data>
   <data name="Settings.AvatarHint" xml:space="preserve"><value>PNG, JPEG o GIF · hasta 2 MB · recortada a un cuadrado.</value></data>
   <data name="Settings.ChooseImage" xml:space="preserve"><value>Elegir imagen</value></data>
-  <data name="Settings.HideUpgrade" xml:space="preserve"><value>Mostrar el bloque de mejora en la barra lateral</value></data>
-  <data name="Settings.HideUpgradeHint" xml:space="preserve"><value>Se guarda solo en este navegador.</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Idioma</value></data>
   <data name="Settings.LanguageHint" xml:space="preserve"><value>Idioma de la interfaz para este navegador.</value></data>
   <data name="Settings.Mailbox" xml:space="preserve"><value>Mi buzón</value></data>
@@ -421,8 +416,6 @@
   <data name="Settings.Role" xml:space="preserve"><value>Puesto y rol</value></data>
   <data name="Settings.SaveMailbox" xml:space="preserve"><value>Guardar buzón</value></data>
   <data name="Settings.Sections" xml:space="preserve"><value>Secciones de ajustes</value></data>
-  <data name="Settings.ShowInsights" xml:space="preserve"><value>Mostrar el panel de insights en las páginas de proyecto</value></data>
-  <data name="Settings.ShowInsightsHint" xml:space="preserve"><value>Añade un panel de resumen en cada proyecto.</value></data>
   <data name="Settings.SmtpHost" xml:space="preserve"><value>Servidor SMTP</value></data>
   <data name="Settings.SmtpPort" xml:space="preserve"><value>Puerto SMTP</value></data>
   <data name="Settings.StartTls" xml:space="preserve"><value>Usar STARTTLS</value></data>
@@ -697,7 +690,6 @@
   <data name="Choose an image first." xml:space="preserve"><value>Elige primero una imagen.</value></data>
   <data name="Profile picture updated." xml:space="preserve"><value>Foto de perfil actualizada.</value></data>
   <data name="Mailbox saved. The password is never shown again." xml:space="preserve"><value>Buzón guardado. La contraseña no se volverá a mostrar.</value></data>
-  <data name="Preferences saved." xml:space="preserve"><value>Preferencias guardadas.</value></data>
   <data name="Sprint saved." xml:space="preserve"><value>Sprint guardado.</value></data>
   <data name="Sprint closed." xml:space="preserve"><value>Sprint cerrado.</value></data>
   <data name="Invitation sent." xml:space="preserve"><value>Invitación enviada.</value></data>
@@ -723,4 +715,23 @@
   <data name="Invalid token." xml:space="preserve"><value>Token no válido.</value></data>
   <data name="Login.EmailPlaceholder" xml:space="preserve"><value>usuario@empresa.com</value></data>
   <data name="Settings.SmtpHostPlaceholder" xml:space="preserve"><value>smtp.office365.com</value></data>
+  <data name="Common.Confirm" xml:space="preserve"><value>Confirmar</value></data>
+  <data name="Common.Continue" xml:space="preserve"><value>Continuar</value></data>
+  <data name="Common.Discard" xml:space="preserve"><value>Descartar</value></data>
+  <data name="Common.DiscardQuestion" xml:space="preserve"><value>¿Descartar los cambios?</value></data>
+  <data name="Error.Generic" xml:space="preserve"><value>Algo salió mal. Inténtalo de nuevo.</value></data>
+  <data name="Error.Forbidden" xml:space="preserve"><value>No tienes permiso para hacer eso.</value></data>
+  <data name="Error.NotFound" xml:space="preserve"><value>Ese elemento ya no existe o no tienes acceso.</value></data>
+  <data name="Error.TooLarge" xml:space="preserve"><value>El archivo es demasiado grande.</value></data>
+  <data name="Error.Offline" xml:space="preserve"><value>Sin conexión. Revisa tu red e inténtalo de nuevo.</value></data>
+  <data name="Error.400.Title" xml:space="preserve"><value>No pudimos procesar la solicitud</value></data>
+  <data name="Error.400.Body" xml:space="preserve"><value>Recarga la página e inténtalo de nuevo.</value></data>
+  <data name="Error.429.Title" xml:space="preserve"><value>Demasiados intentos</value></data>
+  <data name="Error.429.Body" xml:space="preserve"><value>Espera un minuto e inténtalo de nuevo.</value></data>
+  <data name="The email or password is not correct." xml:space="preserve"><value>El correo o la contraseña no son correctos.</value></data>
+  <data name="Enter a valid number." xml:space="preserve"><value>Introduce un número válido.</value></data>
+  <data name="The workspace needs at least one administrator." xml:space="preserve"><value>El espacio necesita al menos un administrador.</value></data>
+  <data name="Someone else changed this at the same time. Reload and try again." xml:space="preserve"><value>Otra persona cambió esto al mismo tiempo. Recarga e inténtalo de nuevo.</value></data>
+  <data name="Invitation created, but the email could not be sent. Share this link:" xml:space="preserve"><value>Invitación creada, pero no se pudo enviar el correo. Comparte este enlace:</value></data>
+  <data name="{0} · Backlog · 1 task" xml:space="preserve"><value>{0} · Backlog · 1 tarea</value></data>
 </root>

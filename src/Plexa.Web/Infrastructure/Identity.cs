@@ -79,14 +79,22 @@ public sealed class HttpUserContext : IUserContext
 public sealed class AppLinkGenerator : IAppLinkGenerator
 {
     private readonly IHttpContextAccessor _accessor;
+    private readonly string? _publicUrl;
 
-    public AppLinkGenerator(IHttpContextAccessor accessor)
+    public AppLinkGenerator(IHttpContextAccessor accessor, IConfiguration configuration)
     {
         _accessor = accessor;
+        _publicUrl = configuration["App:PublicUrl"]?.TrimEnd('/');
     }
 
     public string AbsoluteUrl(string relativePath)
     {
+        // Con la URL pública fijada, un Host falsificado no puede colarse en los enlaces de los correos.
+        if (!string.IsNullOrWhiteSpace(_publicUrl))
+        {
+            return _publicUrl + relativePath;
+        }
+
         var request = _accessor.HttpContext?.Request;
         if (request is null)
         {

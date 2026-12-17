@@ -24,7 +24,7 @@
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-2xl font-semibold tracking-tight">@header.Name</h1>
-                        <span class="plx-chip @(header.Health == ProjectHealth.AtRisk ? "bg-danger-100 text-danger-500" : "bg-brand-50 text-brand-700")">@L.Label(header.HealthLabel)</span>
+                        <span class="plx-chip @(header.Health == ProjectHealth.AtRisk ? "bg-danger-100 text-danger-700" : "bg-brand-50 text-brand-700")">@L.Label(header.HealthLabel)</span>
                     </div>
                     <p class="mt-1 text-xs uppercase tracking-wide text-ink-400">@header.MetaLine</p>
                 </div>
@@ -56,19 +56,19 @@
                 </div>
                 <div>
                     <p class="plx-label">@L["Projects.Health"]</p>
-                    <p class="text-sm font-medium @(header.Health == ProjectHealth.AtRisk ? "text-danger-500" : "text-brand-700")">@L.Label(header.HealthLabel)</p>
+                    <p class="text-sm font-medium @(header.Health == ProjectHealth.AtRisk ? "text-danger-700" : "text-brand-700")">@L.Label(header.HealthLabel)</p>
                 </div>
             </div>
         </div>
     </header>
 
-    <nav class="-mx-1 flex gap-1 overflow-x-auto border-b border-ink-200 px-1" aria-label="@L["Projects.Tabs"]">
+    <nav class="-mx-1 flex gap-1 overflow-x-auto border-b border-ink-200 px-1" data-nav-sync aria-label="@L["Projects.Tabs"]">
         @foreach (var tab in tabs)
         {
             var active = string.Equals(Model.ActiveTab, tab.Item1, StringComparison.OrdinalIgnoreCase);
             <a href="/projects/@header.Id?tab=@tab.Item1"
                hx-get="/projects/@header.Id?tab=@tab.Item1" hx-target="#project-tab" hx-swap="outerHTML" hx-push-url="true"
-               class="whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors @(active ? "border-brand-600 text-brand-700" : "border-transparent text-ink-600 hover:border-ink-200 hover:text-ink-900")"
+               class="plx-tab"
                aria-current="@(active ? "page" : null)">@L[tab.Item2]</a>
         }
     </nav>

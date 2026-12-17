@@ -221,7 +221,7 @@
                             pointRadius: 2
                         }))
                     },
-                    options: Object.assign({}, base, { scales: { y: { beginAtZero: true, stacked: false } } })
+                    options: Object.assign({}, base, { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, stacked: false } } })
                 });
             }
 

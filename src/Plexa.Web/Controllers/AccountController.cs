@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Plexa.Application.Abstractions;
 using Plexa.Domain.Enums;
@@ -57,6 +59,7 @@ public sealed class AccountController : Controller
 
     [AllowAnonymous]
     [HttpPost("/login")]
+    [EnableRateLimiting(Hardening.AuthRateLimit)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model, CancellationToken ct)
     {
@@ -68,7 +71,7 @@ public sealed class AccountController : Controller
         var user = await _users.FindByEmailAsync(model.Email.Trim());
         if (user is null)
         {
-            ModelState.AddModelError(string.Empty, _t["We could not find an account with that email."]);
+            ModelState.AddModelError(string.Empty, _t["The email or password is not correct."]);
             return View(model);
         }
 
@@ -90,7 +93,7 @@ public sealed class AccountController : Controller
         }
         else
         {
-            ModelState.AddModelError(string.Empty, _t["The password is not correct."]);
+            ModelState.AddModelError(string.Empty, _t["The email or password is not correct."]);
         }
 
         return View(model);
@@ -111,6 +114,7 @@ public sealed class AccountController : Controller
 
     [AllowAnonymous]
     [HttpPost("/forgot-password")]
+    [EnableRateLimiting(Hardening.AuthRateLimit)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model, CancellationToken ct)
     {
@@ -125,7 +129,7 @@ public sealed class AccountController : Controller
             var token = await _users.GeneratePasswordResetTokenAsync(user);
             var link = _links.AbsoluteUrl($"/reset-password?email={Uri.EscapeDataString(model.Email.Trim())}&code={Uri.EscapeDataString(token)}");
             await _mailer.SendAsync(model.Email.Trim(), _t["Mail.ResetSubject"],
-                _t.Format("Mail.ResetBody", user.FullName, link), ct);
+                _t.Format("Mail.ResetBody", System.Net.WebUtility.HtmlEncode(user.FullName), link), ct);
         }
 
         // Respuesta genérica: nunca revelamos si el correo existe.
@@ -139,6 +143,7 @@ public sealed class AccountController : Controller
 
     [AllowAnonymous]
     [HttpPost("/reset-password")]
+    [EnableRateLimiting(Hardening.AuthRateLimit)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
     {
@@ -171,7 +176,7 @@ public sealed class AccountController : Controller
 
     [AllowAnonymous]
     [HttpGet("/invitations")]
-    public async Task<IActionResult> Invitations(string? code, CancellationToken ct)
+    public async Task<IActionResult> Invitations(string? code, string? name, string? title, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -179,18 +184,19 @@ public sealed class AccountController : Controller
         }
 
         var invitation = await _db.Invitations.AsNoTracking()
-            .FirstOrDefaultAsync(i => i.Code == code && i.AcceptedAt == null && i.ExpiresAt > _clock.UtcNow, ct);
+            .FirstOrDefaultAsync(i => i.Code == code.Trim() && i.AcceptedAt == null && i.ExpiresAt > _clock.UtcNow, ct);
 
         if (invitation is null)
         {
             return View(new InvitationViewModel { Invalid = true });
         }
 
-        return View(new InvitationViewModel { Email = invitation.Email, Code = invitation.Code, Role = invitation.Role });
+        return View(new InvitationViewModel { Email = invitation.Email, Code = invitation.Code, Role = invitation.Role, FullName = name ?? string.Empty, JobTitle = title });
     }
 
     [AllowAnonymous]
     [HttpPost("/invitations")]
+    [EnableRateLimiting(Hardening.AuthRateLimit)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Invitations(InvitationViewModel model, CancellationToken ct)
     {
@@ -275,11 +281,21 @@ public sealed class HomeController : Controller
             : RedirectToAction("Login", "Account");
 
     [AllowAnonymous]
-    [Route("/error/{code:int}")]
+    [Route("/error/{code:int:range(400,599)}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult Error(int code)
     {
+        var original = HttpContext.Features.Get<IExceptionHandlerPathFeature>()?.Path
+            ?? HttpContext.Features.Get<IStatusCodeReExecuteFeature>()?.OriginalPath;
+
+        if (original is not null && new PathString(original).IsApi())
+        {
+            return Problem(statusCode: code);
+        }
+
         Response.StatusCode = code;
-        return View(code);
+
+        // htmx no incrusta los errores: el cliente muestra un aviso, así que sobra el HTML.
+        return Request.IsHtmx() ? new EmptyResult() : View(code);
     }
 }

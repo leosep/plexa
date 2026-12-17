@@ -11,11 +11,17 @@
 
     @if (TempData["Success"] is string success)
     {
-        <div class="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-700" role="status">@L.Message(success)</div>
+        <div class="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-700" role="status">
+            <p>@L.Message(success)</p>
+            @if (TempData["InviteLink"] is string inviteLink)
+            {
+                <input type="text" readonly value="@inviteLink" class="plx-input mt-2 font-mono text-xs" aria-label="@L["Login.Invitation"]" onfocus="this.select()" />
+            }
+        </div>
     }
     @if (TempData["Error"] is string error)
     {
-        <div class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-500" role="alert">@L.Message(error)</div>
+        <div class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-700" role="alert">@L.Message(error)</div>
     }
 
     <div class="grid gap-4 xl:grid-cols-[1fr_22rem]">
@@ -46,7 +52,7 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <span class="plx-chip @(member.Role == WorkspaceRole.Admin ? "bg-accent-100 text-accent-500" : "bg-ink-100 text-ink-600")">
+                                    <span class="plx-chip @(member.Role == WorkspaceRole.Admin ? "bg-accent-100 text-accent-700" : "bg-ink-100 text-ink-600")">
                                         @(member.Role == WorkspaceRole.Admin ? L["Role.Admin"].Value : L["Role.Member"].Value)
                                     </span>
                                     @if (!string.IsNullOrWhiteSpace(member.JobTitle))
@@ -95,7 +101,7 @@
                                 </div>
                                 <div>
                                     <label for="member-capacity-@member.Id" class="plx-label">@L["Admin.CapacityHours"]</label>
-                                    <input id="member-capacity-@member.Id" name="capacityHours" type="number" step="0.5" min="0" value="@member.CapacityHours.ToString("0.##")" class="plx-input tabular-nums" />
+                                    <input id="member-capacity-@member.Id" name="capacityHours" type="number" step="0.5" min="0" value="@member.CapacityHours.ToString("0.##", CultureInfo.InvariantCulture)" class="plx-input tabular-nums" />
                                 </div>
                             </div>
                         </div>

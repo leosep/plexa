@@ -63,6 +63,8 @@ public sealed class PlexaWebFactory : WebApplicationFactory<Program>, IAsyncLife
 
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        // Las pruebas inician sesión muchas veces desde la misma dirección.
+        builder.UseSetting("RateLimiting:AuthPerMinute", "1000");
     }
 
     public HttpClient CreateAnonymousClient() =>

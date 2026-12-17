@@ -30,6 +30,10 @@ EXPOSE 8080
 
 COPY --from=build /app/publish .
 
+# Los volúmenes heredan este propietario: sin esto el usuario no root no podría escribir
+# archivos, claves de Data Protection ni logs.
+RUN mkdir -p /app/storage /app/logs && chown -R $APP_UID /app/storage /app/logs
+
 # Ejecuta como usuario no root incluido en la imagen base.
 USER $APP_UID
 

@@ -39,7 +39,8 @@ public sealed partial class MessageService : ServiceBase, IMessageService
         {
             var last = t.Messages.OrderByDescending(m => m.CreatedAt).FirstOrDefault();
             var membership = t.Members.FirstOrDefault(m => m.UserId == User.UserId);
-            var unread = last is not null && (membership?.LastReadAt is null || last.CreatedAt > membership.LastReadAt);
+            var unread = t.Messages.Any(m => m.AuthorId != User.UserId
+                && (membership?.LastReadAt is null || m.CreatedAt > membership.LastReadAt));
             string? projectLabel = null;
             if (t.ProjectId.HasValue)
             {
@@ -216,21 +217,13 @@ public sealed partial class MessageService : ServiceBase, IMessageService
         return (true, null, thread.Id);
     }
 
-    public async Task<int> UnreadCountAsync(CancellationToken ct = default)
-    {
-        var threads = await Db.ChatThreads.AsNoTracking()
-            .Include(t => t.Messages)
-            .Include(t => t.Members)
-            .Where(t => t.WorkspaceId == WorkspaceId && t.Members.Any(m => m.UserId == User.UserId))
-            .ToListAsync(ct);
-
-        return threads.Count(t =>
-        {
-            var last = t.Messages.OrderByDescending(m => m.CreatedAt).FirstOrDefault();
-            var membership = t.Members.FirstOrDefault(m => m.UserId == User.UserId);
-            return last is not null && (membership?.LastReadAt is null || last.CreatedAt > membership.LastReadAt);
-        });
-    }
+    public Task<int> UnreadCountAsync(CancellationToken ct = default) =>
+        Db.ThreadMembers.CountAsync(
+            m => m.UserId == User.UserId
+                && Db.ChatThreads.Any(t => t.Id == m.ThreadId
+                    && t.WorkspaceId == WorkspaceId
+                    && t.Messages.Any(x => x.AuthorId != User.UserId && (m.LastReadAt == null || x.CreatedAt > m.LastReadAt))),
+            ct);
 
     public async Task MarkReadAsync(Guid threadId, CancellationToken ct = default)
     {
@@ -364,6 +357,25 @@ public sealed class SettingsService : ServiceBase, ISettingsService
         return (true, null);
     }
 
+    public async Task<(string ContentType, Stream Content)?> OpenAvatarAsync(string storageKey, CancellationToken ct = default)
+    {
+        var path = $"/media/file/{Uri.EscapeDataString(storageKey)}";
+        if (!await Db.Users.AnyAsync(u => u.WorkspaceId == WorkspaceId && u.AvatarPath == path, ct))
+        {
+            return null;
+        }
+
+        var contentType = Path.GetExtension(storageKey).ToLowerInvariant() switch
+        {
+            ".png" => "image/png",
+            ".gif" => "image/gif",
+            _ => "image/jpeg"
+        };
+
+        var stream = await _storage.OpenReadAsync(storageKey, ct);
+        return stream is null ? null : (contentType, stream);
+    }
+
     public async Task<MailboxDto> GetMailboxAsync(CancellationToken ct = default)
     {
         var mailbox = await Db.UserMailboxes.AsNoTracking().FirstOrDefaultAsync(m => m.UserId == User.UserId, ct);
@@ -493,28 +505,29 @@ public sealed class AdminService : ServiceBase, IAdminService
             u.Id, u.FullName, u.Email ?? string.Empty, u.JobTitle, u.Role, u.CapacityHoursPerWeek, u.Initials)).ToList();
     }
 
-    public async Task<(bool Ok, string? Error)> InviteMemberAsync(string email, WorkspaceRole role, string fullName, string jobTitle, decimal capacityHours, CancellationToken ct = default)
+    public async Task<(bool Ok, string? Error, string? ManualLink)> InviteMemberAsync(string email, WorkspaceRole role, string fullName, string jobTitle, decimal capacityHours, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(email) || !email.Contains('@', StringComparison.Ordinal))
         {
-            return (false, "Enter a valid email address.");
+            return (false, "Enter a valid email address.", null);
         }
 
         if (string.IsNullOrWhiteSpace(fullName))
         {
-            return (false, "Enter the person's name.");
+            return (false, "Enter the person's name.", null);
         }
 
+        email = email.Trim();
         if (await Db.Users.AnyAsync(u => u.Email == email, ct))
         {
-            return (false, "That email already belongs to a member.");
+            return (false, "That email already belongs to a member.", null);
         }
 
         var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
         Db.Invitations.Add(new Invitation
         {
             WorkspaceId = WorkspaceId,
-            Email = email.Trim(),
+            Email = email,
             Code = code,
             Role = role,
             ExpiresAt = Clock.UtcNow.AddDays(14)
@@ -522,11 +535,11 @@ public sealed class AdminService : ServiceBase, IAdminService
 
         await Db.SaveChangesAsync(ct);
 
-        var link = _links.AbsoluteUrl($"/invitations?code={code}&name={Uri.EscapeDataString(fullName)}&title={Uri.EscapeDataString(jobTitle)}&capacity={capacityHours}");
-        await _mailer.SendAsync(email, _t["Mail.InviteSubject"],
-            _t.Format("Mail.InviteBody", fullName, code, link), ct);
+        var link = _links.AbsoluteUrl($"/invitations?code={code}&name={Uri.EscapeDataString(fullName)}&title={Uri.EscapeDataString(jobTitle ?? string.Empty)}");
+        var delivered = await _mailer.SendAsync(email, _t["Mail.InviteSubject"],
+            _t.Format("Mail.InviteBody", System.Net.WebUtility.HtmlEncode(fullName), code, link), ct);
 
-        return (true, null);
+        return (true, null, delivered ? null : link);
     }
 
     public async Task<(bool Ok, string? Error)> UpdateMemberAsync(Guid userId, string fullName, string jobTitle, WorkspaceRole role, decimal capacityHours, CancellationToken ct = default)
@@ -540,6 +553,21 @@ public sealed class AdminService : ServiceBase, IAdminService
         if (string.IsNullOrWhiteSpace(fullName))
         {
             return (false, "The name is required.");
+        }
+
+        if (user.Role != role)
+        {
+            if (role != WorkspaceRole.Admin &&
+                !await Db.Users.AnyAsync(u => u.WorkspaceId == WorkspaceId && u.Role == WorkspaceRole.Admin && u.Id != userId, ct))
+            {
+                return (false, "The workspace needs at least one administrator.");
+            }
+
+            // El rol vive en dos sitios (claim propio y rol de Identity): se cambian a la vez.
+            Db.UserRoles.RemoveRange(await Db.UserRoles.Where(r => r.UserId == userId).ToListAsync(ct));
+            var roleName = role == WorkspaceRole.Admin ? "ADMIN" : "MEMBER";
+            var roleId = await Db.Roles.Where(r => r.NormalizedName == roleName).Select(r => r.Id).FirstAsync(ct);
+            Db.UserRoles.Add(new Microsoft.AspNetCore.Identity.IdentityUserRole<Guid> { UserId = userId, RoleId = roleId });
         }
 
         user.FullName = fullName.Trim();

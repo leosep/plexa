@@ -6,11 +6,11 @@
 <div class="space-y-6">
     @if (Model.Blocked)
     {
-        <div class="flex items-start gap-3 rounded-xl bg-danger-100 px-4 py-3 text-sm text-danger-500" role="alert">
+        <div class="flex items-start gap-3 rounded-xl bg-danger-100 px-4 py-3 text-sm text-danger-700" role="alert">
             <span aria-hidden="true" class="mt-0.5 font-semibold">⛔</span>
             <div>
                 <p class="font-semibold">@L["Task.BlockedTitle"]</p>
-                <p class="mt-0.5 text-danger-500/90">@(Model.BlockerMessage ?? string.Join(" · ", Model.BlockedBy))</p>
+                <p class="mt-0.5 text-danger-700/90">@(Model.BlockerMessage ?? string.Join(" · ", Model.BlockedBy))</p>
             </div>
         </div>
     }
@@ -122,7 +122,7 @@
             {
                 <div class="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-ink-100">
                     <button type="button" role="checkbox" aria-checked="@(step.Done ? "true" : "false")"
-                            class="grid size-4 shrink-0 place-items-center rounded border @(step.Done ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 bg-white")"
+                            class="relative grid size-5 shrink-0 place-items-center rounded border after:absolute after:-inset-3 @(step.Done ? "border-brand-600 bg-brand-600 text-white" : "border-ink-400 bg-white")"
                             hx-post="/tasks/checklist/@step.Id/toggle" hx-vals='{"taskId":"@Model.Id"}'
                             hx-target="#task-detail-body" hx-swap="innerHTML"
                             aria-label="@step.Text">
@@ -132,7 +132,7 @@
                         }
                     </button>
                     <span class="flex-1 text-sm @(step.Done ? "text-ink-400 line-through" : "")">@step.Text</span>
-                    <button type="button" class="text-xs text-ink-400 opacity-0 transition-opacity hover:text-danger-500 group-hover:opacity-100"
+                    <button type="button" class="grid size-7 place-items-center rounded-lg text-xs text-ink-400 opacity-0 transition-opacity hover:text-danger-700 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
                             hx-post="/tasks/checklist/@step.Id/delete" hx-vals='{"taskId":"@Model.Id"}'
                             hx-target="#task-detail-body" hx-swap="innerHTML"
                             aria-label="@L["Common.Delete"]">✕</button>
@@ -147,7 +147,7 @@
               hx-on::after-request="if(event.detail.successful) this.reset()">
             @Html.AntiForgeryToken()
             <input name="text" class="plx-input flex-1" placeholder="@L["Task.AddStep"]" aria-label="@L["Task.AddStep"]" required maxlength="200" />
-            <button type="submit" class="plx-btn-secondary px-3">+</button>
+            <button type="submit" class="plx-btn-secondary px-3" aria-label="@L["Task.AddStep"]">+</button>
         </form>
     </div>
 
@@ -156,7 +156,7 @@
             <h3 class="text-sm font-semibold">@L["Task.Subtasks"]</h3>
             <span class="text-xs tabular-nums text-ink-400">@Model.Subtasks.Count</span>
         </div>
-        <div class="mt-2 overflow-hidden rounded-xl ring-1 ring-ink-100">
+        <div class="mt-2 overflow-x-auto rounded-xl ring-1 ring-ink-100">
             <table class="plx-table">
                 <caption class="sr-only">@L["Task.Subtasks"]</caption>
                 <thead>
@@ -176,14 +176,15 @@
                                 <p class="truncate font-medium">@subtask.Title</p>
                                 @if (subtask.Overdue)
                                 {
-                                    <p class="text-xs font-medium text-danger-500">@L["Task.Overdue"]</p>
+                                    <p class="text-xs font-medium text-danger-700">@L["Task.Overdue"]</p>
                                 }
                             </td>
                             <td>
-                                <form hx-post="/board/move" hx-target="#modal-root" hx-swap="innerHTML" hx-trigger="change from:select">
+                                <form hx-post="/board/move" hx-target="#modal-root" hx-swap="innerHTML" hx-trigger="change">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@subtask.Id" />
                                     <input type="hidden" name="source" value="detail" />
+                                    <input type="hidden" name="detailId" value="@Model.Id" />
                                     <label class="sr-only" for="subtask-move-@subtask.Id">@L["Board.Move"]</label>
                                     <select id="subtask-move-@subtask.Id" name="status" class="rounded-lg bg-ink-100 px-2 py-1 text-xs font-medium text-ink-600">
                                         @foreach (var status in statuses)

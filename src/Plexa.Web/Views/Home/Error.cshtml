@@ -4,11 +4,13 @@
     {
         403 => ("403", L["Error.403.Title"].Value, L["Error.403.Body"].Value),
         404 => ("404", L["Error.404.Title"].Value, L["Error.404.Body"].Value),
+        429 => ("429", L["Error.429.Title"].Value, L["Error.429.Body"].Value),
+        >= 400 and < 500 => (Model.ToString(), L["Error.400.Title"].Value, L["Error.400.Body"].Value),
         _ => ("500", L["Error.500.Title"].Value, L["Error.500.Body"].Value)
     };
 }
 @{
-    Layout = User.Identity?.IsAuthenticated == true ? "_Layout" : null;
+    Layout = User.Identity?.IsAuthenticated == true ? "_Layout" : "_AuthLayout";
     ViewData["Title"] = title;
 }
 <div class="mx-auto flex max-w-lg flex-col items-center py-16 text-center">

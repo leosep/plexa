@@ -8,7 +8,7 @@
 
     @if (tracked.Active is not null)
     {
-        <div class="mt-4 rounded-xl bg-brand-50 p-3" x-data="plexaTimer({ taskId: '@tracked.Active.TaskId', running: true, seconds: @tracked.Active.ElapsedSeconds })" x-init="init()">
+        <div class="mt-4 rounded-xl bg-brand-50 p-3" x-data="plexaTimer({ taskId: '@tracked.Active.TaskId', running: true, seconds: @tracked.Active.ElapsedSeconds })">
             <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-700">@L["Dashboard.Running"]</p>
             <p class="mt-1 truncate text-sm font-medium">@tracked.Active.TaskTitle</p>
             <div class="mt-2 flex items-center justify-between">

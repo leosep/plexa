@@ -17,7 +17,7 @@
     </header>
 
     <div class="grid gap-4 lg:grid-cols-[14rem_1fr]">
-        <nav class="plx-card h-fit p-1.5" aria-label="@L["Settings.Sections"]">
+        <nav class="plx-card h-fit p-1.5" data-nav-sync aria-label="@L["Settings.Sections"]">
             @foreach (var navItem in sections)
             {
                 var active = Model.Section == navItem.Item1;

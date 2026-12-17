@@ -10,6 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0AA58A" />
     <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true,"includeIndicatorStyles":false}' />
     <title>@title · @L["App.Name"]</title>
     <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/Jost-Variable.woff2" as="font" type="font/woff2" crossorigin />
@@ -18,17 +19,25 @@
         window.plexaI18n = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
         {
             ["dismiss"] = L["Common.Dismiss"],
-            ["undo"] = L["Common.Undo"],
+            ["cancel"] = L["Common.Cancel"],
+            ["confirm"] = L["Common.Confirm"],
+            ["discard"] = L["Common.DiscardQuestion"],
+            ["discardAction"] = L["Common.Discard"],
+            ["errorGeneric"] = L["Error.Generic"],
+            ["errorForbidden"] = L["Error.Forbidden"],
+            ["errorNotFound"] = L["Error.NotFound"],
+            ["errorTooLarge"] = L["Error.TooLarge"],
+            ["errorOffline"] = L["Error.Offline"],
             ["shortcuts"] = L["Common.Shortcuts"],
             ["timerStarted"] = L["Toast.TimerStarted"],
             ["timerStopped"] = L["Toast.TimerStopped"],
             ["timerError"] = L["Error.TimerUpdate"]
         }));
     </script>
-    <script src="/lib/htmx.min.js" defer></script>
-    <script src="/lib/chart.umd.min.js" defer></script>
-    <script src="/js/app.js" defer></script>
-    <script src="/lib/alpine.min.js" defer></script>
+    <script src="/lib/htmx.min.js" asp-append-version="true" defer></script>
+    <script src="/lib/chart.umd.min.js" asp-append-version="true" defer></script>
+    <script src="/js/app.js" asp-append-version="true" defer></script>
+    <script src="/lib/alpine.min.js" asp-append-version="true" defer></script>
 </head>
 <body class="h-full">
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-white">@L["Common.SkipToContent"]</a>
@@ -36,7 +45,7 @@
 <div x-data="{ mobileNav: false }" class="min-h-full lg:grid lg:grid-cols-[16rem_1fr]">
     <partial name="_Sidebar" />
 
-    <div class="flex min-h-screen flex-col">
+    <div class="flex min-h-screen min-w-0 flex-col">
         <partial name="_Topbar" />
         <main id="main" tabindex="-1" class="flex-1 px-4 pb-12 pt-6 sm:px-6 lg:px-8">
             @RenderBody()
@@ -51,7 +60,7 @@
 </div>
 
 <div id="modal-root"></div>
-<div id="toasts" class="pointer-events-none fixed bottom-4 right-4 z-[80] flex w-full max-w-sm flex-col gap-2" aria-live="polite"></div>
+<div id="toasts" class="plx-toasts" aria-live="polite"></div>
 
 @await RenderSectionAsync("Scripts", required: false)
 </body>

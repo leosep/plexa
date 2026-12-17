@@ -23,6 +23,23 @@ builder.Services.AddPlexaInfrastructure(builder.Configuration);
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddIdentityCookies();
 
+// Debe ir después de AddIdentityCookies: ese método fija LoginPath = /Account/Login y pisa lo anterior.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/login";
+    options.LogoutPath = "/logout";
+    options.AccessDeniedPath = "/error/403";
+    options.ExpireTimeSpan = TimeSpan.FromDays(14);
+    options.SlidingExpiration = true;
+    options.Cookie.Name = "plexa.auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Events.OnRedirectToLogin = Hardening.OnRedirectToLogin;
+    options.Events.OnRedirectToAccessDenied = Hardening.OnRedirectToAccessDenied;
+});
+builder.Services.AddAuthRateLimiter();
+
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(Policies.AdminOnly, policy => policy.RequireClaim(PlexaClaims.Role, "Admin"));
@@ -56,7 +73,11 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
     ];
 });
 
-builder.Services.AddControllersWithViews()
+builder.Services.AddControllersWithViews(options =>
+    {
+        options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider());
+        options.Filters.Add<ExpectedExceptionFilter>();
+    })
     .AddViewLocalization()
     .AddDataAnnotationsLocalization(options =>
     {
@@ -64,7 +85,11 @@ builder.Services.AddControllersWithViews()
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(Plexa.Web.SharedResource));
     });
 
-builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
 builder.Services.AddHealthChecks().AddDbContextCheck<PlexaDbContext>();
 builder.Services.AddResponseCompression();
 builder.Services.AddHsts(options =>
@@ -87,6 +112,7 @@ else
     app.UseHsts();
 }
 
+app.UseSecurityHeaders();
 app.UseStatusCodePagesWithReExecute("/error/{0}");
 app.UseSerilogRequestLogging();
 app.UseResponseCompression();
@@ -94,11 +120,15 @@ app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = context =>
     {
-        context.Context.Response.Headers.CacheControl = "public,max-age=604800";
+        // Con ?v= (asp-append-version) el contenido es inmutable; sin versión, una semana.
+        context.Context.Response.Headers.CacheControl = context.Context.Request.Query.ContainsKey("v")
+            ? "public,max-age=31536000,immutable"
+            : "public,max-age=604800";
     }
 });
 
 app.UseRouting();
+app.UseRateLimiter();
 app.UseRequestLocalization();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -131,6 +161,11 @@ await using (var scope = app.Services.CreateAsyncScope())
         catch (Exception ex)
         {
             logger.LogError(ex, "No se pudieron aplicar las migraciones al arrancar.");
+            if (!app.Environment.IsDevelopment())
+            {
+                // En producción es preferible no arrancar a servir con un esquema desfasado.
+                throw;
+            }
         }
     }
 
@@ -149,6 +184,11 @@ await using (var scope = app.Services.CreateAsyncScope())
     if (seedOnly)
     {
         return;
+    }
+
+    if (migrateOnStartup && !seedOnStartup)
+    {
+        await BootstrapAdmin.RunAsync(services);
     }
 }
 

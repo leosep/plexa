@@ -1,7 +1,7 @@
 @{
     var threads = ViewData["Threads"] as IReadOnlyList<ThreadSummaryDto> ?? [];
 }
-<dialog class="plx-modal" aria-labelledby="thread-form-title">
+<dialog class="plx-modal" data-guard aria-labelledby="thread-form-title">
     <form hx-post="/messages/new" hx-target="#modal-root" hx-swap="innerHTML" novalidate>
         @Html.AntiForgeryToken()
 
@@ -23,7 +23,7 @@
                 <select id="thread-scope" name="scope" class="plx-input">
                     @foreach (var scope in Enum.GetValues<ThreadScope>())
                     {
-                        <option value="@scope">@scope</option>
+                        <option value="@scope">@(scope == ThreadScope.Project ? L["Project channel"] : L["Team channel"])</option>
                     }
                 </select>
             </div>

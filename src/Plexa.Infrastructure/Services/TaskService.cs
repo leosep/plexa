@@ -27,14 +27,7 @@ public sealed class TaskService : ServiceBase, ITaskService
             .Select(t => (Guid?)t.TaskId)
             .FirstOrDefaultAsync(ct);
 
-        var q = Db.Tasks.AsNoTracking()
-            .Where(t => t.WorkspaceId == WorkspaceId);
-
-        if (!User.IsAdmin)
-        {
-            var visible = VisibleProjects().Select(p => p.Id);
-            q = q.Where(t => t.ProjectId == null || visible.Contains(t.ProjectId.Value));
-        }
+        var q = VisibleTasks().AsNoTracking();
 
         if (query.ProjectId.HasValue)
         {
@@ -93,7 +86,9 @@ public sealed class TaskService : ServiceBase, ITaskService
             ? projects.FirstOrDefault(p => p.Id == query.ProjectId.Value)?.Label ?? _t["Project"]
             : query.LooseOnly ? _t["Loose tasks"] : _t["All projects"];
 
-        var subtitle = _t.Format("{0} · Backlog · {1} tasks", projectLabel, tasks.Count);
+        var subtitle = tasks.Count == 1
+            ? _t.Format("{0} · Backlog · 1 task", projectLabel)
+            : _t.Format("{0} · Backlog · {1} tasks", projectLabel, tasks.Count);
         if (searching)
         {
             subtitle += " " + _t.Format("· matching “{0}”", query.Q!.Trim());
@@ -137,7 +132,7 @@ public sealed class TaskService : ServiceBase, ITaskService
         var weights = task.Subtasks.Select(s => new SubtaskWeight(s.EstimateHours, s.Status == WorkTaskStatus.Completed)).ToList();
         var blockers = BlockingRule.PendingBlockers(task.Dependencies
             .Select(d => new Blocker(d.DependsOnTask?.Title ?? "?", d.DependsOnTask?.Status ?? WorkTaskStatus.ToDo, d.DependsOnTask?.ApprovedAt)));
-        var logged = TimeSpan.FromSeconds(task.TimeEntries.Sum(e => e.Seconds) + task.Subtasks.Sum(s => s.TimeEntries.Sum(e => e.Seconds)));
+        var logged = TimeSpan.FromSeconds(LoggedSeconds(task.TimeEntries) + task.Subtasks.Sum(s => LoggedSeconds(s.TimeEntries)));
 
         var options = await BuildDependencyOptionsAsync(task.Id, task.Subtasks.Select(s => s.Id).ToList(), ct);
         var canApprove = await CanApproveAsync(task.ProjectId, ct);
@@ -180,7 +175,8 @@ public sealed class TaskService : ServiceBase, ITaskService
             task.Subtasks.Count == 0,
             options,
             task.CreatedAt,
-            task.IsSubtask);
+            task.IsSubtask,
+            canApprove);
     }
 
     public async Task<TaskFormOptionsDto> GetFormOptionsAsync(Guid? taskId = null, Guid? projectId = null, CancellationToken ct = default)
@@ -205,7 +201,7 @@ public sealed class TaskService : ServiceBase, ITaskService
 
     public async Task<TaskFormModel?> GetFormAsync(Guid taskId, CancellationToken ct = default)
     {
-        var task = await Db.Tasks.AsNoTracking()
+        var task = await VisibleTasks().AsNoTracking()
             .Include(t => t.Dependencies)
             .FirstOrDefaultAsync(t => t.Id == taskId, ct);
         if (task is null)
@@ -244,7 +240,7 @@ public sealed class TaskService : ServiceBase, ITaskService
         WorkTask? parent = null;
         if (model.ParentId.HasValue)
         {
-            parent = await Db.Tasks.FirstOrDefaultAsync(t => t.Id == model.ParentId.Value, ct);
+            parent = await VisibleTasks().FirstOrDefaultAsync(t => t.Id == model.ParentId.Value, ct);
             if (parent is null)
             {
                 return (false, "Parent task not found.", Guid.Empty);
@@ -317,7 +313,7 @@ public sealed class TaskService : ServiceBase, ITaskService
             return (false, "Task not found.");
         }
 
-        var task = await Db.Tasks
+        var task = await VisibleTasks()
             .Include(t => t.Subtasks)
             .Include(t => t.TimeEntries)
             .Include(t => t.Dependencies)
@@ -384,7 +380,7 @@ public sealed class TaskService : ServiceBase, ITaskService
 
     public async Task<MoveTaskResult> MoveAsync(Guid taskId, WorkTaskStatus status, Guid actorId, CancellationToken ct = default)
     {
-        var task = await Db.Tasks
+        var task = await VisibleTasks()
             .Include(t => t.Dependencies).ThenInclude(d => d.DependsOnTask)
             .Include(t => t.Subtasks)
             .Include(t => t.Project)
@@ -447,7 +443,7 @@ public sealed class TaskService : ServiceBase, ITaskService
 
     public async Task<MoveTaskResult> ApproveAsync(Guid taskId, Guid actorId, CancellationToken ct = default)
     {
-        var task = await Db.Tasks.Include(t => t.Project).FirstOrDefaultAsync(t => t.Id == taskId, ct);
+        var task = await VisibleTasks().Include(t => t.Project).FirstOrDefaultAsync(t => t.Id == taskId, ct);
         if (task is null)
         {
             return new MoveTaskResult(false, "Task not found.", null, null, null);
@@ -469,7 +465,7 @@ public sealed class TaskService : ServiceBase, ITaskService
 
     public async Task<(bool Ok, string? Error)> DeleteAsync(Guid taskId, CancellationToken ct = default)
     {
-        var task = await Db.Tasks.Include(t => t.Subtasks).FirstOrDefaultAsync(t => t.Id == taskId, ct);
+        var task = await VisibleTasks().Include(t => t.Subtasks).FirstOrDefaultAsync(t => t.Id == taskId, ct);
         if (task is null)
         {
             return (false, "Task not found.");
@@ -491,7 +487,7 @@ public sealed class TaskService : ServiceBase, ITaskService
             return (false, "The subtask needs a title.");
         }
 
-        var parent = await Db.Tasks.FirstOrDefaultAsync(t => t.Id == parentId, ct);
+        var parent = await VisibleTasks().FirstOrDefaultAsync(t => t.Id == parentId, ct);
         if (parent is null)
         {
             return (false, "Task not found.");
@@ -527,6 +523,11 @@ public sealed class TaskService : ServiceBase, ITaskService
             return (false, "Write a step first.");
         }
 
+        if (!await VisibleTasks().AnyAsync(t => t.Id == taskId, ct))
+        {
+            return (false, "Task not found.");
+        }
+
         var count = await Db.ChecklistSteps.CountAsync(c => c.TaskId == taskId, ct);
         Db.ChecklistSteps.Add(new ChecklistStep { TaskId = taskId, Text = text.Trim(), Position = count });
         await Db.SaveChangesAsync(ct);
@@ -535,7 +536,8 @@ public sealed class TaskService : ServiceBase, ITaskService
 
     public async Task<(bool Ok, string? Error)> ToggleChecklistStepAsync(Guid stepId, CancellationToken ct = default)
     {
-        var step = await Db.ChecklistSteps.FirstOrDefaultAsync(c => c.Id == stepId, ct);
+        var visible = VisibleTasks().Select(t => t.Id);
+        var step = await Db.ChecklistSteps.FirstOrDefaultAsync(c => c.Id == stepId && visible.Contains(c.TaskId), ct);
         if (step is null)
         {
             return (false, "Step not found.");
@@ -548,7 +550,8 @@ public sealed class TaskService : ServiceBase, ITaskService
 
     public async Task<(bool Ok, string? Error)> DeleteChecklistStepAsync(Guid stepId, CancellationToken ct = default)
     {
-        var step = await Db.ChecklistSteps.FirstOrDefaultAsync(c => c.Id == stepId, ct);
+        var visible = VisibleTasks().Select(t => t.Id);
+        var step = await Db.ChecklistSteps.FirstOrDefaultAsync(c => c.Id == stepId && visible.Contains(c.TaskId), ct);
         if (step is null)
         {
             return (false, "Step not found.");
@@ -603,8 +606,8 @@ public sealed class TaskService : ServiceBase, ITaskService
         var term = query.Trim();
         var hits = new List<SearchHitDto>();
 
-        var tasks = await Db.Tasks.AsNoTracking()
-            .Where(t => t.WorkspaceId == WorkspaceId && t.Title.Contains(term))
+        var tasks = await VisibleTasks().AsNoTracking()
+            .Where(t => t.Title.Contains(term))
             .OrderBy(t => t.Title)
             .Take(6)
             .Select(t => new { t.Id, t.Title, t.ParentId })
@@ -635,14 +638,13 @@ public sealed class TaskService : ServiceBase, ITaskService
         Db.Tasks.CountAsync(t => t.WorkspaceId == WorkspaceId && t.Status != WorkTaskStatus.Completed, ct);
 
     private IQueryable<WorkTask> LoadTaskGraph() =>
-        Db.Tasks.AsNoTracking()
+        VisibleTasks().AsNoTracking()
             .Include(t => t.Project)
             .Include(t => t.Parent)
             .Include(t => t.Subtasks).ThenInclude(s => s.TimeEntries)
             .Include(t => t.TimeEntries)
             .Include(t => t.Dependencies).ThenInclude(d => d.DependsOnTask)
-            .Include(t => t.Checklist)
-            .Where(t => t.WorkspaceId == WorkspaceId);
+            .Include(t => t.Checklist);
 
     private TaskCardDto BuildCard(WorkTask task, Dictionary<Guid, ApplicationUser> users, Guid? activeTimerTaskId)
     {
@@ -650,7 +652,7 @@ public sealed class TaskService : ServiceBase, ITaskService
         var blockers = BlockingRule.PendingBlockers(task.Dependencies.Select(d =>
             new Blocker(d.DependsOnTask?.Title ?? "?", d.DependsOnTask?.Status ?? WorkTaskStatus.ToDo, d.DependsOnTask?.ApprovedAt)));
 
-        var loggedSeconds = task.TimeEntries.Sum(e => e.Seconds) + task.Subtasks.Sum(s => s.TimeEntries.Sum(e => e.Seconds));
+        var loggedSeconds = LoggedSeconds(task.TimeEntries) + task.Subtasks.Sum(s => LoggedSeconds(s.TimeEntries));
         var overdue = task.DueDate.HasValue && task.DueDate.Value < Clock.Today && task.Status != WorkTaskStatus.Completed;
 
         return new TaskCardDto(
@@ -704,7 +706,7 @@ public sealed class TaskService : ServiceBase, ITaskService
                     s.EstimateHours,
                     weight,
                     PersonOf(users, s.AssigneeId),
-                    TimeSpan.FromSeconds(s.TimeEntries.Sum(e => e.Seconds)),
+                    TimeSpan.FromSeconds(LoggedSeconds(s.TimeEntries)),
                     s.DueDate.HasValue && s.DueDate.Value < Clock.Today && s.Status != WorkTaskStatus.Completed);
             })
             .ToList();
@@ -726,8 +728,8 @@ public sealed class TaskService : ServiceBase, ITaskService
 
     private async Task<IReadOnlyList<TaskDependencyOption>> BuildDependencyOptionsAsync(Guid? taskId, IReadOnlyList<Guid> exclude, CancellationToken ct)
     {
-        var tasks = await Db.Tasks.AsNoTracking()
-            .Where(t => t.WorkspaceId == WorkspaceId && (taskId == null || t.Id != taskId))
+        var tasks = await VisibleTasks().AsNoTracking()
+            .Where(t => taskId == null || t.Id != taskId)
             .Where(t => !exclude.Contains(t.Id))
             .Include(t => t.Parent)
             .OrderBy(t => t.Title)
@@ -759,6 +761,30 @@ public sealed class TaskService : ServiceBase, ITaskService
         if (model.EstimateHours < 0 || model.StoryPoints < 0)
         {
             return "Estimate and story points must be positive.";
+        }
+
+        // Los ids llegan del cliente: solo se aceptan proyectos, personas y tareas que el usuario puede ver.
+        if (model.ProjectId.HasValue && !await VisibleProjects().AnyAsync(p => p.Id == model.ProjectId.Value, ct))
+        {
+            return "Project not found.";
+        }
+
+        if (model.AssigneeId.HasValue && !await Db.Users.AnyAsync(u => u.Id == model.AssigneeId.Value && u.WorkspaceId == WorkspaceId, ct))
+        {
+            return "Member not found.";
+        }
+
+        if (model.DependsOn.Count > 0)
+        {
+            var requested = model.DependsOn.Distinct().ToList();
+            var known = taskId.HasValue
+                ? await Db.TaskDependencies.Where(d => d.TaskId == taskId.Value).Select(d => d.DependsOnTaskId).ToListAsync(ct)
+                : [];
+            var added = requested.Except(known).ToList();
+            if (added.Count > 0 && await VisibleTasks().CountAsync(t => added.Contains(t.Id), ct) != added.Count)
+            {
+                return "Task not found.";
+            }
         }
 
         var edges = await Db.TaskDependencies.AsNoTracking()

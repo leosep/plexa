@@ -34,7 +34,7 @@ public sealed class AnalyticsService : ServiceBase, IAnalyticsService
             DateOnly.FromDateTime(t.CompletedAt.Value.ToLocalTime()) < startThis).ToList();
 
         var closedDelta = closedPrev.Count == 0
-            ? (closedThis.Count > 0 ? "+100%" : "0%")
+            ? (closedThis.Count > 0 ? "100%" : "0%")
             : $"{Math.Round((closedThis.Count - closedPrev.Count) * 100d / closedPrev.Count)}%";
 
         var cycleThis = AverageCycleDays(closedThis);
@@ -280,7 +280,7 @@ public sealed class CalendarService : ServiceBase, ICalendarService
             .Include(e => e.Departments)
             .FirstOrDefaultAsync(e => e.Id == id && e.WorkspaceId == WorkspaceId, ct);
 
-        if (entity is null)
+        if (entity is null || !IsVisible(entity, await VisibleProjectIdsAsync(ct)))
         {
             return null;
         }
@@ -304,6 +304,11 @@ public sealed class CalendarService : ServiceBase, ICalendarService
         if (model.EndsAt <= model.StartsAt)
         {
             return (false, "The end time must be after the start time.", Guid.Empty);
+        }
+
+        if (model.ProjectId.HasValue && !await VisibleProjects().AnyAsync(p => p.Id == model.ProjectId.Value, ct))
+        {
+            return (false, "Project not found.", Guid.Empty);
         }
 
         var entity = new Domain.Entities.CalendarEvent
@@ -368,6 +373,7 @@ public sealed class CalendarService : ServiceBase, ICalendarService
             .Where(p => p.WorkspaceId == WorkspaceId)
             .ToDictionaryAsync(p => p.Id, p => $"{p.Code} · {p.Name}", ct);
 
+        var visibleProjects = await VisibleProjectIdsAsync(ct);
         var events = await Db.CalendarEvents.AsNoTracking()
             .Include(e => e.Members)
             .Include(e => e.Departments)
@@ -376,17 +382,25 @@ public sealed class CalendarService : ServiceBase, ICalendarService
             .ToListAsync(ct);
 
         return events
-            .Where(e => IsVisible(e))
+            .Where(e => IsVisible(e, visibleProjects))
             .Select(e => ToDto(e, users, departments,
                 e.ProjectId.HasValue && projects.TryGetValue(e.ProjectId.Value, out var label) ? label : null))
             .ToList();
     }
 
-    private bool IsVisible(Domain.Entities.CalendarEvent entity)
+    private async Task<HashSet<Guid>> VisibleProjectIdsAsync(CancellationToken ct) =>
+        (await VisibleProjects().Select(p => p.Id).ToListAsync(ct)).ToHashSet();
+
+    private bool IsVisible(Domain.Entities.CalendarEvent entity, HashSet<Guid> visibleProjects)
     {
-        if (User.IsAdmin)
+        if (User.IsAdmin || entity.CreatedByUserId == User.UserId)
         {
             return true;
+        }
+
+        if (entity.ProjectId.HasValue && !visibleProjects.Contains(entity.ProjectId.Value))
+        {
+            return entity.Members.Any(m => m.UserId == User.UserId);
         }
 
         if (entity.Members.Count == 0 && entity.Departments.Count == 0)

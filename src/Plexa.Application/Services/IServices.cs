@@ -58,6 +58,7 @@ public interface ISettingsService
 {
     Task<ProfileDto> GetProfileAsync(CancellationToken ct = default);
     Task<(bool Ok, string? Error)> UpdateAvatarAsync(Stream content, string fileName, string contentType, long length, CancellationToken ct = default);
+    Task<(string ContentType, Stream Content)?> OpenAvatarAsync(string storageKey, CancellationToken ct = default);
     Task<MailboxDto> GetMailboxAsync(CancellationToken ct = default);
     Task<(bool Ok, string? Error)> SaveMailboxAsync(string email, string smtpHost, int smtpPort, bool useStartTls, string? password, CancellationToken ct = default);
 }
@@ -73,7 +74,8 @@ public interface IAdminService
     Task<(bool Ok, string? Error)> CreateSprintAsync(string name, DateOnly start, DateOnly end, int capacityPoints, int committedPoints, bool activate, CancellationToken ct = default);
     Task<(bool Ok, string? Error)> CloseSprintAsync(Guid sprintId, CancellationToken ct = default);
     Task<IReadOnlyList<AdminMemberDto>> GetMembersAsync(CancellationToken ct = default);
-    Task<(bool Ok, string? Error)> InviteMemberAsync(string email, WorkspaceRole role, string fullName, string jobTitle, decimal capacityHours, CancellationToken ct = default);
+    /// <summary><c>ManualLink</c> llega cuando el correo no se pudo enviar y hay que compartir el enlace a mano.</summary>
+    Task<(bool Ok, string? Error, string? ManualLink)> InviteMemberAsync(string email, WorkspaceRole role, string fullName, string jobTitle, decimal capacityHours, CancellationToken ct = default);
     Task<(bool Ok, string? Error)> UpdateMemberAsync(Guid userId, string fullName, string jobTitle, WorkspaceRole role, decimal capacityHours, CancellationToken ct = default);
     Task<IReadOnlyList<AdminProjectDto>> GetProjectsAsync(CancellationToken ct = default);
     Task<(bool Ok, string? Error, Guid Id)> SaveProjectAsync(AdminProjectFormModel model, CancellationToken ct = default);

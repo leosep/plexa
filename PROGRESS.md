@@ -1,6 +1,6 @@
 # PROGRESS — Plexa
 
-> Status of the functional clone described in `spec/`. Last verification: 2026-11-04.
+> Status of the functional clone described in `spec/`. Last verification: 2026-12-17.
 
 | Phase | Prompt | Status | Notes |
 |---|---|---|---|
@@ -19,11 +19,42 @@
 | 12 | Calendar | ✅ | Month view, event types, create/detail, JSON at `/api/v1/calendar/events` |
 | 13 | Messages and notifications | ✅ | Project/team threads, mentions, notification panel, JSON at `/api/v1/notifications` |
 | 14 | Settings, SMTP mailbox and administration | ✅ | Profile, avatar, language, mailbox with encrypted password, member/project/sprint admin |
-| 15 | Hardening, E2E and final audit | ✅ | 403/404/500 pages, `ProblemDetails`, Serilog, health check, 54 unit + 12 integration + 3 E2E (skippable), Docker |
+| 15 | Hardening, E2E and final audit | ✅ | 403/404/500 pages, `ProblemDetails`, Serilog, health check, 54 unit + 20 integration + 3 E2E (skippable), Docker |
 
 Stack: .NET 9 MVC + Razor + Tailwind v4 + htmx/Alpine · EF Core/SQL Server · Identity
 
 Legend: ⬜ pending · 🟡 in progress · ✅ done and verified · ⚠️ done with debt (note which)
+
+## Production readiness pass (2026-12-17)
+
+Verified: `dotnet build -warnaserror` clean; 54 unit + 20 integration tests; the 3 E2E tests against a freshly seeded
+temporary database; a Release publish started with `ASPNETCORE_ENVIRONMENT=Production` on an empty database; a browser
+review at 390 / 768 / 1280 px. Not verified: building the Docker image (no Docker on this machine) and sending real email.
+
+**Interaction**: form errors (422) are now shown; checklist, approve and delete actions send the anti-forgery header (they
+returned 400); toasts no longer duplicate and can be dismissed; forms ask before discarding changes; cards can be dragged;
+running timers tick on the board; messages refresh every 15 s; offline and server errors are announced; search and language
+are available on mobile; the sidebar stays in view; text colours meet AA contrast.
+
+**Security**: task, report and calendar reads and writes are limited to projects the user can see; storage paths cannot leave
+the root; CSV cells are escaped against formula injection; CSP and security headers; rate limit on sign-in and recovery;
+SMTP requires TLS; the last administrator cannot be demoted; sign-in errors do not reveal whether an account exists.
+
+**Operation**: first administrator from `Bootstrap__*`; a failed migration stops the app outside Development; non-root
+container can write to its volumes; Serilog no longer logs every SQL statement.
+
+The E2E selectors were broken (the tests pass without running when `E2E__BaseUrl` is missing) and have been fixed.
+
+Package changes: EF Core, Identity, HealthChecks and Mvc.Testing 9.0.1 → 9.0.23 (servicing fixes).
+`Microsoft.Bcl.Cryptography` and `System.Security.Cryptography.Pkcs` are pinned to 10.0.16 because MailKit pulled a version
+with a high-severity advisory (GHSA-jhxf-6qff-p2jg).
+
+- **[ASSUMPTION]** A project lead can approve tasks, as the service already allowed; the button now appears for them too.
+- **Decision**: Plexa is sold as one installation per customer (guide in `docs/INSTALL.md`). The "Upgrade to Pro" card was
+  removed although the spec shows it, because there are no plans. Its preference and "Show insights panel" were removed too:
+  they had no effect.
+- **[ASSUMPTION]** If an invitation email cannot be sent, the administrator gets the link to share by hand.
+- **Known debt**: .NET 9 is out of support; move to `net10.0` when the SDK is available.
 
 ## Verification (2026-11-04)
 
@@ -62,7 +93,7 @@ Defects found and fixed:
 11. Horizontal overflow in tables and messages at 390 px; `[contain:paint]` on table wrappers, `min-w-0` on grid/thread/composer and `break-words` on bubbles.
 12. Hardcoded placeholders (`user@company.com`, `smtp.office365.com`) moved to EN/ES `.resx`.
 13. Board, projects, timer, calendar, settings and administration toasts and `TempData` notices were fixed in English;
-    they now go through `ITranslator` and there is an ES regression test (`Settings_SuccessMessage_IsLocalized_InSpanish`).
+    they now go through `ITranslator` and there is an ES regression test (`Settings_Message_IsLocalized_InSpanish`).
 14. The tag option list was hardcoded in Spanish (`Base de datos`, `Diseño`, `Investigación`, `Rendimiento`); it is now
     English (`Database`, `Design`, `Research`, `Performance`) to match the English-default UI.
 

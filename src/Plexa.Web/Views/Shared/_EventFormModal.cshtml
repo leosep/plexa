@@ -4,7 +4,7 @@
     var kinds = Enum.GetValues<CalendarEventKind>();
     var places = new[] { "No place", "Meeting room", "Zoom", "Google Meet", "Microsoft Teams", "Office" };
 }
-<dialog class="plx-modal" aria-labelledby="event-form-title">
+<dialog class="plx-modal" data-guard aria-labelledby="event-form-title">
     <form hx-post="/calendar/events" hx-target="#modal-root" hx-swap="innerHTML" novalidate>
         @Html.AntiForgeryToken()
 
@@ -17,11 +17,16 @@
         </div>
 
         <div class="plx-modal-body space-y-4">
-            <div asp-validation-summary="ModelOnly" class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-500 empty:hidden"></div>
+            @foreach (var error in ViewData.ModelState[string.Empty]?.Errors.Select(e => e.ErrorMessage) ?? [])
+            {
+                <div class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-700" role="alert" data-form-error>@L.Message(error)</div>
+            }
 
             <div>
                 <label for="event-title" class="plx-label">@L["Calendar.Field.Title"]</label>
-                <input id="event-title" name="Title" value="@form.Title" class="plx-input" required maxlength="160" autofocus placeholder="@L["Calendar.Placeholder"]" />
+                <input id="event-title" name="Title" value="@form.Title" class="plx-input" required maxlength="160" autofocus placeholder="@L["Calendar.Placeholder"]"
+                       aria-invalid="@(ViewData.ModelState["Title"]?.Errors.Count > 0 ? "true" : null)" />
+                @Html.ValidationMessage("Title", new { @class = "plx-field-error" })
             </div>
 
             <div class="grid gap-4 sm:grid-cols-3">
@@ -36,7 +41,7 @@
                 <div>
                     <label for="event-end" class="plx-label">@L["Calendar.Field.Ends"]</label>
                     <input id="event-end" name="EndsAt" type="time" value="@form.EndsAt.ToString("HH:mm")" class="plx-input" required />
-                    @Html.ValidationMessage("EndsAt", new { @class = "mt-1 block text-xs text-danger-500" })
+                    @Html.ValidationMessage("EndsAt", new { @class = "plx-field-error" })
                 </div>
             </div>
 

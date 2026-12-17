@@ -30,7 +30,7 @@
     else
     {
         <div class="grid gap-4 lg:grid-cols-[20rem_1fr]">
-            <aside class="plx-card min-w-0 max-h-[70vh] overflow-y-auto" aria-label="@L["Messages.Threads"]">
+            <aside class="plx-card min-w-0 max-h-60 overflow-y-auto lg:max-h-[70vh]" data-nav-sync aria-label="@L["Messages.Threads"]">
                 <ul class="divide-y divide-ink-100">
                     @foreach (var thread in Model.Threads)
                     {
@@ -38,13 +38,13 @@
                         <li>
                             <a href="/messages/@thread.Id"
                                hx-get="/messages/@thread.Id" hx-target="#thread-panel" hx-swap="outerHTML" hx-push-url="true"
-                               class="block px-4 py-3 hover:bg-ink-100/60 @(active ? "bg-brand-50/60" : "")"
+                               class="plx-thread block px-4 py-3 hover:bg-ink-100/60"
                                aria-current="@(active ? "page" : null)">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="truncate text-sm font-medium">@thread.Title</p>
                                     @if (thread.Unread)
                                     {
-                                        <span class="size-2 shrink-0 rounded-full bg-brand-500" aria-label="@L["Messages.Unread"]"></span>
+                                        <span data-unread class="size-2 shrink-0 rounded-full bg-brand-500" role="img" aria-label="@L["Messages.Unread"]"></span>
                                     }
                                 </div>
                                 <p class="mt-0.5 truncate text-xs text-ink-400">

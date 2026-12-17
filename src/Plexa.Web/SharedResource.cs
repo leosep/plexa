@@ -7,6 +7,8 @@ public sealed class SharedResource
 {
 }
 
+/// <summary>Etiqueta de estado: <c>&lt;plx-chip tone="danger"&gt;</c>.</summary>
+[Microsoft.AspNetCore.Razor.TagHelpers.HtmlTargetElement("plx-chip")]
 public sealed class ChipTagHelper : Microsoft.AspNetCore.Razor.TagHelpers.TagHelper
 {
     [Microsoft.AspNetCore.Razor.TagHelpers.HtmlAttributeName("tone")]
@@ -16,11 +18,11 @@ public sealed class ChipTagHelper : Microsoft.AspNetCore.Razor.TagHelpers.TagHel
     {
         var tone = Tone switch
         {
-            "high" or "danger" => "bg-danger-100 text-danger-500",
-            "medium" or "accent" => "bg-accent-100 text-accent-500",
+            "high" or "danger" => "bg-danger-100 text-danger-700",
+            "medium" or "accent" => "bg-accent-100 text-accent-700",
             "low" => "bg-ink-100 text-ink-600",
             "brand" or "success" => "bg-brand-50 text-brand-700",
-            "info" => "bg-cyan-100 text-cyan-500",
+            "info" => "bg-cyan-100 text-cyan-700",
             _ => "bg-ink-100 text-ink-600"
         };
 

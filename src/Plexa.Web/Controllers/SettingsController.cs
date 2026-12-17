@@ -18,16 +18,14 @@ public sealed class SettingsController : Controller
 {
     private readonly ISettingsService _settings;
     private readonly UserManager<ApplicationUser> _users;
-    private readonly IUserContext _user;
-    private readonly PlexaDbContext _db;
     private readonly ITranslator _t;
+    private readonly SignInManager<ApplicationUser> _signIn;
 
-    public SettingsController(ISettingsService settings, UserManager<ApplicationUser> users, IUserContext user, PlexaDbContext db, ITranslator translator)
+    public SettingsController(ISettingsService settings, UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn, ITranslator translator)
     {
         _settings = settings;
         _users = users;
-        _user = user;
-        _db = db;
+        _signIn = signIn;
         _t = translator;
     }
 
@@ -64,6 +62,12 @@ public sealed class SettingsController : Controller
 
         await using var stream = avatar.OpenReadStream();
         var result = await _settings.UpdateAvatarAsync(stream, avatar.FileName, avatar.ContentType, avatar.Length, ct);
+        if (result.Ok && await _users.GetUserAsync(User) is { } user)
+        {
+            // La foto viaja en los claims: sin refrescar la sesión no se vería hasta volver a entrar.
+            await _signIn.RefreshSignInAsync(user);
+        }
+
         TempData[result.Ok ? "Success" : "Error"] = result.Ok ? _t["Profile picture updated."] : result.Error;
         Response.Headers["HX-Trigger"] = "{\"profile:changed\":true}";
         return Redirect("/settings?section=profile");
@@ -79,22 +83,6 @@ public sealed class SettingsController : Controller
             : result.Error;
         Response.Headers["HX-Trigger"] = "{\"settings:changed\":true}";
         return Redirect("/settings?section=mailbox");
-    }
-
-    [HttpPost("/settings/preferences")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SavePreferences(bool showInsights, bool hideUpgrade, string? locale, CancellationToken ct)
-    {
-        var user = await _db.Users.FirstAsync(u => u.Id == _user.UserId, ct);
-        user.Locale = locale is "es" or "en" ? locale : user.Locale;
-        await _db.SaveChangesAsync(ct);
-        Response.Cookies.Append("plexa.preferences", $"insights={(showInsights ? 1 : 0)};upgrade={(hideUpgrade ? 1 : 0)}", new CookieOptions
-        {
-            Expires = DateTimeOffset.UtcNow.AddYears(1),
-            IsEssential = true
-        });
-        TempData["Success"] = _t["Preferences saved."];
-        return Redirect("/settings?section=preferences");
     }
 }
 
@@ -146,7 +134,10 @@ public sealed class AdminController : Controller
     public async Task<IActionResult> InviteMember(string email, WorkspaceRole role, string fullName, string jobTitle, decimal capacityHours, CancellationToken ct)
     {
         var result = await _admin.InviteMemberAsync(email, role, fullName, jobTitle, capacityHours, ct);
-        TempData[result.Ok ? "Success" : "Error"] = result.Ok ? _t["Invitation sent."] : result.Error;
+        TempData[result.Ok ? "Success" : "Error"] = !result.Ok
+            ? result.Error
+            : result.ManualLink is null ? _t["Invitation sent."] : _t["Invitation created, but the email could not be sent. Share this link:"];
+        TempData["InviteLink"] = result.ManualLink;
         return Redirect("/admin/members");
     }
 

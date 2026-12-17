@@ -48,18 +48,6 @@ public static class DependencyInjection
             .AddSignInManager()
             .AddDefaultTokenProviders();
 
-        services.ConfigureApplicationCookie(options =>
-        {
-            options.LoginPath = "/login";
-            options.LogoutPath = "/logout";
-            options.AccessDeniedPath = "/error/403";
-            options.ExpireTimeSpan = TimeSpan.FromDays(14);
-            options.SlidingExpiration = true;
-            options.Cookie.Name = "plexa.auth";
-            options.Cookie.HttpOnly = true;
-            options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax;
-        });
-
         // Claves persistentes: sin esto las cookies y los secretos SMTP cifrados
         // se invalidan al reiniciar (y en contenedores se pierden por completo).
         var keysPath = configuration["DataProtection:KeysPath"];

@@ -18,13 +18,13 @@
     }
     @if (TempData["Error"] is string error)
     {
-        <div class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-500" role="alert">@L.Message(error)</div>
+        <div class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-700" role="alert">@L.Message(error)</div>
     }
 
     <div class="grid gap-4 xl:grid-cols-[1fr_22rem]">
         <section class="plx-card overflow-hidden" aria-labelledby="admin-projects-title">
             <h2 id="admin-projects-title" class="border-b border-ink-100 px-5 py-4 text-lg font-semibold">@L["Admin.Portfolio"]</h2>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto [contain:paint]">
                 <table class="plx-table min-w-[42rem]">
                     <caption class="sr-only">@L["Admin.Portfolio"]</caption>
                     <thead>
@@ -46,15 +46,15 @@
                                 </td>
                                 <td class="text-ink-600">@(string.IsNullOrWhiteSpace(project.LeadName) ? "-" : L.Label(project.LeadName))</td>
                                 <td>
-                                    <span class="plx-chip @(project.Status == ProjectStatus.AtRisk ? "bg-danger-100 text-danger-500" : project.Status == ProjectStatus.Archived ? "bg-ink-100 text-ink-400" : "bg-ink-100 text-ink-600")">@L.Label(StatusLabels.Of(project.Status))</span>
+                                    <span class="plx-chip @(project.Status == ProjectStatus.AtRisk ? "bg-danger-100 text-danger-700" : project.Status == ProjectStatus.Archived ? "bg-ink-100 text-ink-400" : "bg-ink-100 text-ink-600")">@L.Label(StatusLabels.Of(project.Status))</span>
                                 </td>
                                 <td class="text-ink-600">@(project.EndDate?.ToString("dd MMM yyyy") ?? "—")</td>
                                 <td class="text-right">
                                     @if (project.Status != ProjectStatus.Archived)
                                     {
-                                        <form method="post" action="/admin/projects/@project.Id/archive" class="inline">
+                                        <form method="post" action="/admin/projects/@project.Id/archive" class="inline" data-confirm="@L["Admin.ArchiveConfirm"] (@project.Name)" data-confirm-label="@L["Admin.Archive"]">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="plx-btn-ghost px-2 py-1 text-xs text-danger-500" onclick="return confirm('@L["Admin.ArchiveConfirm"]')">@L["Admin.Archive"]</button>
+                                            <button type="submit" class="plx-btn-ghost px-2 py-1 text-xs text-danger-700">@L["Admin.Archive"]</button>
                                         </form>
                                     }
                                 </td>

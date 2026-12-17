@@ -185,6 +185,20 @@ public sealed class MessagesController : Controller
         return View("Index", model);
     }
 
+    /// <summary>Sondeo del hilo abierto: solo la lista, para no tocar lo que se está escribiendo.</summary>
+    [HttpGet("/messages/{id:guid}/list")]
+    public async Task<IActionResult> MessageList(Guid id, CancellationToken ct)
+    {
+        var thread = await _messages.GetThreadAsync(id, ct);
+        if (thread is null)
+        {
+            return NotFound();
+        }
+
+        await _messages.MarkReadAsync(id, ct);
+        return PartialView("_Messages", thread);
+    }
+
     [HttpPost("/messages/{id:guid}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Post(Guid id, string body, CancellationToken ct)

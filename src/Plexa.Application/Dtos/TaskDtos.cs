@@ -105,7 +105,8 @@ public sealed record TaskDetailDto(
     bool CanChangeProgressMode,
     IReadOnlyList<TaskDependencyOption> DependencyOptions,
     DateTime CreatedAt,
-    bool IsSubtask);
+    bool IsSubtask,
+    bool CanApprove = false);
 
 public sealed record SubtaskInput(string Title, decimal Hours, Guid? AssigneeId, DateOnly? DueDate);
 

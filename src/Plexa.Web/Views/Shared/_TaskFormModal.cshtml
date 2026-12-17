@@ -5,7 +5,7 @@
     var priorities = Enum.GetValues<TaskPriority>();
     var progressModes = Enum.GetValues<TaskProgressMode>();
 }
-<dialog class="plx-modal max-w-2xl" aria-labelledby="task-form-title">
+<dialog class="plx-modal max-w-2xl" data-guard aria-labelledby="task-form-title">
     <form hx-post="@action" hx-target="#modal-root" hx-swap="innerHTML" novalidate>
         @Html.AntiForgeryToken()
         <input type="hidden" name="Id" value="@form.Id" />
@@ -24,14 +24,15 @@
         <div class="plx-modal-body space-y-4">
             @if (!string.IsNullOrWhiteSpace(Model.Error))
             {
-                <div class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-500" role="alert">@L.Message(Model.Error)</div>
+                <div class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-700" role="alert" data-form-error>@L.Message(Model.Error)</div>
             }
-            <div asp-validation-summary="ModelOnly" class="rounded-xl bg-danger-100 px-3 py-2 text-sm text-danger-500 empty:hidden"></div>
 
             <div>
                 <label for="task-title" class="plx-label">@L["Task.Title"]</label>
                 <input id="task-title" name="Title" value="@form.Title" class="plx-input" required maxlength="200" autofocus
+                       aria-invalid="@(ViewData.ModelState["Title"]?.Errors.Count > 0 ? "true" : null)" aria-describedby="task-title-error"
                        placeholder="@L["Task.TitlePlaceholder"]" />
+                <span id="task-title-error">@Html.ValidationMessage("Title", new { @class = "plx-field-error" })</span>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -79,7 +80,8 @@
                 </div>
                 <div>
                     <label for="task-points" class="plx-label">@L["Task.StoryPoints"]</label>
-                    <input id="task-points" name="StoryPoints" type="number" min="0" max="21" value="@form.StoryPoints" class="plx-input tabular-nums" />
+                    <input id="task-points" name="StoryPoints" type="number" min="0" max="21" value="@form.StoryPoints" inputmode="numeric" class="plx-input tabular-nums" />
+                    @Html.ValidationMessage("StoryPoints", new { @class = "plx-field-error" })
                 </div>
             </div>
 
@@ -87,17 +89,20 @@
                 <div>
                     <label for="task-start" class="plx-label">@L["Task.StartDate"]</label>
                     <input id="task-start" name="StartDate" type="date" value="@form.StartDate?.ToString("yyyy-MM-dd")" class="plx-input" />
+                    @Html.ValidationMessage("StartDate", new { @class = "plx-field-error" })
                 </div>
                 <div>
                     <label for="task-due" class="plx-label">@L["Task.DueDate"]</label>
                     <input id="task-due" name="DueDate" type="date" value="@form.DueDate?.ToString("yyyy-MM-dd")" class="plx-input" />
+                    @Html.ValidationMessage("DueDate", new { @class = "plx-field-error" })
                 </div>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="task-estimate" class="plx-label">@L["Task.EstimateHours"]</label>
-                    <input id="task-estimate" name="EstimateHours" type="number" step="0.5" min="0" value="@form.EstimateHours.ToString("0.##")" class="plx-input tabular-nums" />
+                    <input id="task-estimate" name="EstimateHours" type="number" step="0.5" min="0" value="@form.EstimateHours.ToString("0.##", CultureInfo.InvariantCulture)" inputmode="decimal" class="plx-input tabular-nums" />
+                    @Html.ValidationMessage("EstimateHours", new { @class = "plx-field-error" })
                 </div>
                 <div>
                     <label for="task-mode" class="plx-label">@L["Task.ProgressMode"]</label>
@@ -126,7 +131,7 @@
                         {
                             var id = $"dep-{option.Id}";
                             <label for="@id" class="flex items-center gap-2 text-sm">
-                                <input id="@id" type="checkbox" name="DependsOn" value="@option.Id" checked="@option.Selected"
+                                <input id="@id" type="checkbox" name="DependsOn" value="@option.Id" checked="@(option.Selected || form.DependsOn.Contains(option.Id))"
                                        class="size-4 rounded border-ink-200 text-brand-600 focus:ring-brand-600" />
                                 <span class="truncate">@option.Label</span>
                             </label>
@@ -138,6 +143,7 @@
             <label class="flex items-center gap-2 text-sm text-ink-600">
                 <input type="checkbox" name="InBacklog" value="true" checked="@form.InBacklog" class="size-4 rounded border-ink-200 text-brand-600 focus:ring-brand-600" />
                 @L["Task.InBacklog"]
+                <input type="hidden" name="InBacklog" value="false" />
             </label>
         </div>
 

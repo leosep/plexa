@@ -161,7 +161,7 @@ dotnet test Plexa.sln
 | Project | What it covers |
 |---|---|
 | `tests/Plexa.UnitTests` | Domain rules: progress, dependency blocking, cycles, capacity, duration formatting, transitions |
-| `tests/Plexa.IntegrationTests` | Routes and spec acceptance figures on a temporary `Plexa_Test_<guid>` database (created and dropped per run). Requires `Tests__ConnectionString`; skipped without it |
+| `tests/Plexa.IntegrationTests` | Routes, access control, form errors, security headers and spec acceptance figures on a temporary `Plexa_Test_<guid>` database (created and dropped per run). Requires `Tests__ConnectionString`; skipped without it |
 | `tests/Plexa.E2E` | Playwright smoke tests (login, board, modal). Require `E2E__BaseUrl` pointing at a running instance; skipped without it |
 
 Integration tests **never** touch the development database `Plexa`.
@@ -178,6 +178,29 @@ docker compose up --build
 
 It exposes `http://localhost:8080` and mounts volumes for `storage/` (files and Data Protection keys) and `logs/`.
 `Database__MigrateOnStartup=true` applies migrations on startup; seeding stays disabled.
+
+---
+
+## Production checklist
+
+Step-by-step guide for a customer installation: [`docs/INSTALL.md`](docs/INSTALL.md).
+
+Set these in `.env` (see `.env.example`):
+
+| Variable | Purpose |
+|---|---|
+| `ConnectionStrings__Default` | Use a dedicated SQL login with access to `Plexa` only, not `sa` |
+| `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` | Create the first administrator when the database has no users; remove the password afterwards |
+| `App__PublicUrl`, `AllowedHosts` | Public URL for links in emails, and accepted host names |
+| `Smtp__Host`, `Smtp__Port`, `Smtp__User`, `Smtp__Password`, `Smtp__From` | Invitations and password recovery (TLS required). Without it, invitations show a link to share |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` only behind your own TLS proxy, with the app port unreachable from outside |
+| `TZ` | Time zone used to display dates |
+| `RateLimiting__AuthPerMinute` | Sign-in attempts per minute and address (default 20) |
+
+- Serve the app over HTTPS through a reverse proxy; the container itself only speaks HTTP.
+- Back up the database and the `storage` volume together: it holds the files and the Data Protection keys.
+- Never enable `Database__SeedOnStartup` in production: it creates the demo accounts.
+- Use `/health` for the proxy or orchestrator probe.
 
 ---
 

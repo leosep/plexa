@@ -279,9 +279,6 @@
   <data name="Nav.SprintPoints" xml:space="preserve"><value>{0} / {1} pts</value></data>
   <data name="Nav.SprintHint" xml:space="preserve"><value>Create one in Administration → Sprints.</value></data>
   <data name="Nav.Team" xml:space="preserve"><value>Team</value></data>
-  <data name="Nav.UpgradeBody" xml:space="preserve"><value>Unlock advanced reports, capacity planning and more.</value></data>
-  <data name="Nav.UpgradeCta" xml:space="preserve"><value>See plans</value></data>
-  <data name="Nav.UpgradeTitle" xml:space="preserve"><value>Upgrade to Pro</value></data>
   <data name="Nav.Workspace" xml:space="preserve"><value>Workspace</value></data>
   <data name="Notifications.CaughtUp" xml:space="preserve"><value>You're all caught up: no new notifications.</value></data>
   <data name="Notifications.EmptyBody" xml:space="preserve"><value>Task updates and mentions will show up here.</value></data>
@@ -404,8 +401,6 @@
   <data name="Settings.AskAdmin" xml:space="preserve"><value>Ask a workspace admin to change your name, title or capacity.</value></data>
   <data name="Settings.AvatarHint" xml:space="preserve"><value>PNG, JPEG or GIF · up to 2 MB · cropped to a square.</value></data>
   <data name="Settings.ChooseImage" xml:space="preserve"><value>Choose image</value></data>
-  <data name="Settings.HideUpgrade" xml:space="preserve"><value>Show the upgrade block in the sidebar</value></data>
-  <data name="Settings.HideUpgradeHint" xml:space="preserve"><value>Saved in this browser only.</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Language</value></data>
   <data name="Settings.LanguageHint" xml:space="preserve"><value>Interface language for this browser.</value></data>
   <data name="Settings.Mailbox" xml:space="preserve"><value>My mailbox</value></data>
@@ -421,8 +416,6 @@
   <data name="Settings.Role" xml:space="preserve"><value>Job title and role</value></data>
   <data name="Settings.SaveMailbox" xml:space="preserve"><value>Save mailbox</value></data>
   <data name="Settings.Sections" xml:space="preserve"><value>Settings sections</value></data>
-  <data name="Settings.ShowInsights" xml:space="preserve"><value>Show the insights panel on project pages</value></data>
-  <data name="Settings.ShowInsightsHint" xml:space="preserve"><value>Adds a summary panel at the top of each project.</value></data>
   <data name="Settings.SmtpHost" xml:space="preserve"><value>SMTP host</value></data>
   <data name="Settings.SmtpPort" xml:space="preserve"><value>SMTP port</value></data>
   <data name="Settings.StartTls" xml:space="preserve"><value>Use STARTTLS</value></data>
@@ -517,7 +510,6 @@
   <data name="Document deleted" xml:space="preserve"><value>Document deleted</value></data>
   <data name="Choose an image first." xml:space="preserve"><value>Choose an image first.</value></data>
   <data name="Profile picture updated." xml:space="preserve"><value>Profile picture updated.</value></data>
-  <data name="Preferences saved." xml:space="preserve"><value>Preferences saved.</value></data>
   <data name="Mailbox saved. The password is never shown again." xml:space="preserve"><value>Mailbox saved. The password is never shown again.</value></data>
   <data name="Sprint saved." xml:space="preserve"><value>Sprint saved.</value></data>
   <data name="Sprint closed." xml:space="preserve"><value>Sprint closed.</value></data>
@@ -538,4 +530,17 @@
   <data name="The team could not be saved." xml:space="preserve"><value>The team could not be saved.</value></data>
   <data name="The files could not be uploaded." xml:space="preserve"><value>The files could not be uploaded.</value></data>
   <data name="The document could not be deleted." xml:space="preserve"><value>The document could not be deleted.</value></data>
+  <data name="Common.Confirm" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Common.Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Common.Discard" xml:space="preserve"><value>Discard</value></data>
+  <data name="Common.DiscardQuestion" xml:space="preserve"><value>Discard your changes?</value></data>
+  <data name="Error.Generic" xml:space="preserve"><value>Something went wrong. Try again.</value></data>
+  <data name="Error.Forbidden" xml:space="preserve"><value>You do not have permission to do that.</value></data>
+  <data name="Error.NotFound" xml:space="preserve"><value>That item no longer exists or you do not have access to it.</value></data>
+  <data name="Error.TooLarge" xml:space="preserve"><value>The file is too large.</value></data>
+  <data name="Error.Offline" xml:space="preserve"><value>No connection. Check your network and try again.</value></data>
+  <data name="Error.400.Title" xml:space="preserve"><value>We could not process that request</value></data>
+  <data name="Error.400.Body" xml:space="preserve"><value>Reload the page and try again.</value></data>
+  <data name="Error.429.Title" xml:space="preserve"><value>Too many attempts</value></data>
+  <data name="Error.429.Body" xml:space="preserve"><value>Wait a minute and try again.</value></data>
 </root>

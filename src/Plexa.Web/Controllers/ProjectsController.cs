@@ -126,10 +126,26 @@ public sealed class ProjectsController : Controller
 public sealed class MediaController : Controller
 {
     private readonly IProjectService _projects;
+    private readonly ISettingsService _settings;
 
-    public MediaController(IProjectService projects)
+    public MediaController(IProjectService projects, ISettingsService settings)
     {
         _projects = projects;
+        _settings = settings;
+    }
+
+    /// <summary>Fotos de perfil. Solo sirve claves que sean el avatar actual de alguien del mismo espacio.</summary>
+    [HttpGet("/media/file/{**key}")]
+    public async Task<IActionResult> Avatar(string key, CancellationToken ct)
+    {
+        var file = await _settings.OpenAvatarAsync(Uri.UnescapeDataString(key), ct);
+        if (file is null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "private,max-age=86400";
+        return File(file.Value.Content, file.Value.ContentType);
     }
 
     [HttpGet("/media/{id:guid}")]
@@ -167,6 +183,11 @@ public sealed class ReportsController : Controller
     public async Task<IActionResult> Export(string format, string? sprint, Guid? member, string? tag, bool timeLogged = false, bool variance = false, CancellationToken ct = default)
     {
         var filters = new ReportFilters(sprint, member, tag, timeLogged, variance);
+        if (format?.ToLowerInvariant() is not ("csv" or "xlsx" or "pdf"))
+        {
+            return BadRequest();
+        }
+
         var bytes = await _reports.ExportAsync(filters, format, ct);
         var (contentType, extension) = format.ToLowerInvariant() switch
         {

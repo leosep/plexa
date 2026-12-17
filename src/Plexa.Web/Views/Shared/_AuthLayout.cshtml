@@ -18,12 +18,11 @@
         window.plexaI18n = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
         {
             ["dismiss"] = L["Common.Dismiss"],
-            ["undo"] = L["Common.Undo"],
             ["shortcuts"] = L["Common.Shortcuts"]
         }));
     </script>
-    <script src="/js/app.js" defer></script>
-    <script src="/lib/alpine.min.js" defer></script>
+    <script src="/js/app.js" asp-append-version="true" defer></script>
+    <script src="/lib/alpine.min.js" asp-append-version="true" defer></script>
 </head>
 <body class="h-full bg-white">
 <a href="#auth-main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-white">@L["Common.SkipToContent"]</a>

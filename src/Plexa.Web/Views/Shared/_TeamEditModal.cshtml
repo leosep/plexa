@@ -2,7 +2,7 @@
 @{
     var projectId = Model.Model.ProjectId;
 }
-<dialog class="plx-modal" aria-labelledby="team-edit-title">
+<dialog class="plx-modal" data-guard aria-labelledby="team-edit-title">
     <form hx-post="/projects/@projectId/team" hx-target="#modal-root" hx-swap="innerHTML" novalidate>
         @Html.AntiForgeryToken()
         <input type="hidden" name="ProjectId" value="@projectId" />

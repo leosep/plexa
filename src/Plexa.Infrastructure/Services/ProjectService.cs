@@ -158,7 +158,7 @@ public sealed class ProjectService : ServiceBase, IProjectService
 
                 dashboard = new ProjectDashboardDto(
                     [
-                        KpiCard.Success("Tasks completed", $"{done} / {total}", $"{{0}}% of the project|{Math.Round(done * 100d / total)}"),
+                        KpiCard.Success("Tasks completed", $"{done} / {total}", $"{{0}}% of the project|{(total == 0 ? 0 : Math.Round(done * 100d / total))}"),
                         KpiCard.Neutral("Points delivered", $"{points} / {totalPoints}"),
                         KpiCard.Neutral("Estimated effort", DurationFormatter.Format(openTasks.Sum(t => t.EstimateHours)), $"{{0}} open tasks|{openTasks.Count}"),
                         overdue > 0 ? KpiCard.Danger("Overdue", overdue.ToString(), "Review today") : KpiCard.Success("Overdue", "0", "On track")

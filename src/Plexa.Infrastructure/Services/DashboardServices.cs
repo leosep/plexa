@@ -26,8 +26,8 @@ public sealed class TimerService : ServiceBase, ITimerService
 
     public async Task<TimerDto> StartAsync(Guid taskId, Guid userId, CancellationToken ct = default)
     {
-        var task = await Db.Tasks.Include(t => t.TimeEntries).FirstOrDefaultAsync(t => t.Id == taskId, ct)
-            ?? throw new InvalidOperationException("Task not found.");
+        var task = await VisibleTasks().Include(t => t.TimeEntries).FirstOrDefaultAsync(t => t.Id == taskId, ct)
+            ?? throw new KeyNotFoundException("Task not found.");
 
         await StopActiveAsync(userId, ct);
 
@@ -244,7 +244,7 @@ public sealed class DashboardService : ServiceBase, IDashboardService
         var kpis = new List<KpiCard>
         {
             KpiCard.Neutral("Active tasks", activeTasks.ToString(), $"{{0}} due today|{dueToday}"),
-            KpiCard.Success("Completed this sprint", $"{completed} / {tasks.Count}", $"{{0}}% of sprint|{Math.Round(completed * 100d / tasks.Count)}"),
+            KpiCard.Success("Completed this sprint", $"{completed} / {tasks.Count}", $"{{0}}% of sprint|{(tasks.Count == 0 ? 0 : Math.Round(completed * 100d / tasks.Count))}"),
             KpiCard.Neutral("Hours closed (7d)", DurationFormatter.FormatShort(TimeSpan.FromHours((double)closedThisWeek)), null, trend),
             overdue > 0 ? KpiCard.Danger("Overdue", overdue.ToString(), "Needs attention") : KpiCard.Success("Overdue", "0", "On track")
         };

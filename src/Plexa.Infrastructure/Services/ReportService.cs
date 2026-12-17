@@ -23,6 +23,14 @@ public sealed class ReportService : ServiceBase, IReportService
         _t = translator;
     }
 
+    /// <summary>Escapa valores que Excel interpretaría como fórmulas (inyección CSV).</summary>
+    private static readonly CsvHelper.Configuration.CsvConfiguration CsvOptions = new(CultureInfo.InvariantCulture)
+    {
+        InjectionOptions = CsvHelper.Configuration.InjectionOptions.Escape,
+        // Los números negativos (variación) son legítimos: solo se vigilan los disparadores de fórmula.
+        InjectionCharacters = ['=', '@', '\t', '\r']
+    };
+
     public async Task<ReportPageDto> GetAsync(ReportFilters filters, CancellationToken ct = default)
     {
         var users = await LoadUsersAsync(ct);
@@ -31,8 +39,7 @@ public sealed class ReportService : ServiceBase, IReportService
             .OrderByDescending(s => s.StartDate)
             .ToListAsync(ct);
 
-        var query = Db.Tasks.AsNoTracking()
-            .Where(t => t.WorkspaceId == WorkspaceId)
+        var query = VisibleTasks().AsNoTracking()
             .Include(t => t.TimeEntries)
             .Include(t => t.Project)
             .AsQueryable();
@@ -193,7 +200,7 @@ public sealed class ReportService : ServiceBase, IReportService
     private byte[] BuildCsv(HoursReportDto hours)
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+        using var csv = new CsvWriter(writer, CsvOptions);
         csv.WriteField(_t["Task"]);
         csv.WriteField(_t["Owner"]);
         csv.WriteField(_t["Tag"]);
@@ -227,7 +234,7 @@ public sealed class ReportService : ServiceBase, IReportService
     private byte[] BuildDepartmentCsv(IReadOnlyList<DepartmentRowDto> departments)
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+        using var csv = new CsvWriter(writer, CsvOptions);
         csv.WriteField(_t["Department"]);
         csv.WriteField(_t["Lead"]);
         csv.WriteField(_t["Active projects"]);

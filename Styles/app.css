@@ -9,21 +9,24 @@
   --color-brand-50: #E8F8F4;
   --color-brand-100: #C9EFE6;
   --color-brand-500: #0AA58A;
-  --color-brand-600: #08876F;
+  --color-brand-600: #087D67;
   --color-brand-700: #066B59;
 
   --color-cyan-500: #00AEC0;
   --color-cyan-100: #D6F3F6;
+  --color-cyan-700: #066B78;
 
   --color-accent-500: #F28C28;
   --color-accent-100: #FDEBD6;
+  --color-accent-700: #9A4F07;
 
   --color-danger-500: #D9503F;
   --color-danger-100: #FBE3DF;
+  --color-danger-700: #B83A2A;
 
   --color-ink-900: #0F2A3D;
   --color-ink-600: #4A6072;
-  --color-ink-400: #8696A5;
+  --color-ink-400: #5C6F7E;
   --color-ink-200: #DCE4EA;
   --color-ink-100: #EEF3F6;
 
@@ -108,11 +111,19 @@
   }
 
   .plx-btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors bg-danger-500 text-white hover:bg-danger-500/90 disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors bg-danger-700 text-white hover:bg-danger-700/90 disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .plx-input {
     @apply w-full rounded-xl border-0 bg-white px-3 py-2 text-sm text-ink-900 ring-1 ring-ink-200 placeholder:text-ink-400 focus:ring-2 focus:ring-brand-600;
+  }
+
+  .plx-input[aria-invalid="true"] {
+    @apply ring-2 ring-danger-500;
+  }
+
+  .plx-field-error {
+    @apply mt-1 block text-xs font-medium text-danger-700;
   }
 
   .plx-label {
@@ -123,8 +134,72 @@
     @apply flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700;
   }
 
-  .plx-nav-item.is-active {
+  .plx-nav-item[aria-current="page"] {
     @apply bg-brand-50 text-brand-700;
+    box-shadow: inset 3px 0 0 var(--color-brand-500);
+  }
+
+  .plx-tab {
+    @apply whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-ink-600 transition-colors hover:border-ink-200 hover:text-ink-900;
+  }
+
+  .plx-tab[aria-current="page"] {
+    @apply border-brand-600 text-brand-700;
+  }
+
+  .plx-thread[aria-current="page"] {
+    @apply bg-brand-50/60;
+  }
+
+  .plx-column {
+    @apply flex min-h-40 flex-col rounded-2xl bg-white/50 ring-1 ring-ink-200 transition-colors;
+  }
+
+  .plx-column.is-drop-target {
+    @apply bg-brand-50 ring-2 ring-brand-500;
+  }
+
+  /* Por debajo de lg las columnas se recorren en horizontal, una detrás de otra. */
+  .plx-board {
+    @apply relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0;
+  }
+
+  .plx-board > .plx-column {
+    @apply w-[85%] shrink-0 snap-start sm:w-[46%] lg:w-auto;
+  }
+
+  .plx-toasts {
+    @apply pointer-events-none fixed inset-x-4 bottom-4 z-[80] flex flex-col gap-2 sm:left-auto sm:w-96;
+  }
+
+  button[aria-busy="true"]::before {
+    content: "";
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 999px;
+    animation: plx-spin .7s linear infinite;
+  }
+
+  /* Barra de progreso global; el retraso evita el parpadeo en respuestas rápidas. */
+  html::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 3px;
+    z-index: 90;
+    background: var(--color-brand-500);
+    transform: scaleX(0);
+    transform-origin: left;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html.is-loading::before {
+    opacity: 1;
+    transform: scaleX(.85);
+    transition: transform 6s cubic-bezier(.1, .7, .2, 1) .15s, opacity .1s linear .15s;
   }
 
   .plx-table {
@@ -158,7 +233,7 @@
   }
 
   dialog.plx-modal {
-    @apply fixed inset-0 m-auto w-full max-w-xl rounded-2xl border-0 bg-white p-0 text-ink-900 shadow-2xl;
+    @apply fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-xl rounded-2xl border-0 bg-white p-0 text-ink-900 shadow-2xl;
     max-height: 90vh;
   }
 
@@ -168,8 +243,28 @@
   }
 
   .plx-modal-body {
-    @apply max-h-[calc(90vh-4rem)] overflow-y-auto p-6;
+    @apply max-h-[calc(90dvh-9rem)] overflow-y-auto p-6;
   }
+
+  /* Dedo en lugar de ratón: objetivos de 44 px y 16 px de texto para que iOS no haga zoom al enfocar. */
+  @media (pointer: coarse) {
+    .plx-btn, .plx-btn-primary, .plx-btn-secondary, .plx-btn-ghost, .plx-btn-danger, .plx-nav-item, .plx-tab {
+      min-height: 2.75rem;
+    }
+
+    .plx-btn-ghost {
+      min-width: 2.75rem;
+    }
+
+    .plx-input {
+      min-height: 2.75rem;
+      font-size: 1rem;
+    }
+  }
+}
+
+@keyframes plx-spin {
+  to { transform: rotate(360deg); }
 }
 
 @media print {
